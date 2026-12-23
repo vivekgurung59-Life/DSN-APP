@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f766e">
+<title>Dynamic Services</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f9;color:#0f172a;font-family:system-ui,sans-serif;padding-bottom:80px}
+header{position:sticky;top:0;z-index:2;background:#0f766e;color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center}
+h1{margin:0;font-size:20px}
+header button{background:none;border:0;color:#fff;font-size:13px;min-height:32px}
+main{padding:16px;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+h2{margin:12px 0 0;font-size:15px;color:#0f766e}
+.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#475569;flex:1;min-width:0}
+.i{min-height:46px;border:1px solid #cbd5e1;border-radius:10px;padding:0 10px;font-size:16px;background:#fff;color:#0f172a;width:100%;font-family:inherit}
+.r{display:flex;gap:8px}
+.c{display:flex;flex-wrap:wrap;gap:8px}
+.c label{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:14px;color:#0f172a}
+.card{background:#fff;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;overflow-wrap:anywhere}
+.sub{font-size:13px;color:#475569;white-space:pre-line;overflow-wrap:anywhere}
+.badge{border-radius:20px;padding:4px 10px;font-size:12px;background:#e2e8f0;color:#334155}
+.badge.on{background:#dcfce7;color:#166534}
+.btn{flex:1;min-height:44px;border-radius:10px;border:1px solid #0f766e;background:#fff;color:#0f766e;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;text-decoration:none;padding:0 8px}
+.btn.solid{background:#0f766e;color:#fff}
+.big{flex:none;min-height:52px;font-size:17px}
+.count{text-align:center}.count b{font-size:36px;color:#0f766e}
+.error{color:#b91c1c}
+nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid #e2e8f0}
+nav a{text-align:center;line-height:56px;font-size:12px;color:#475569;text-decoration:none}
+nav a.on{color:#0f766e;font-weight:700}
+#toast{position:fixed;bottom:70px;left:16px;right:16px;background:#0f172a;color:#fff;padding:12px;border-radius:10px;text-align:center;z-index:3}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1><button id="state" type="button"></button></header>
+<main id="view"></main>
+<div id="toast" role="status" hidden></div>
+<nav>
+<a href="#new">New</a><a href="#active">Active</a><a href="#reminders">Reminders</a><a href="#all">All</a><a href="#settings">Settings</a>
+</nav>
+<script src="nepali-date.js"></script>
+<script>
+'use strict';
+const S = (t, o) => ({ n: t, t: 'select', o });
+const T = (n, t = 'text') => ({ n, t });
+const RATE = ['Per day', 'Per job', 'Per hour', 'Measurement-wise'];
+const INC = ['Labor', 'Tools', 'Transportation', 'Materials'];
+const YN = ['Yes', 'No'];
+const FORM = [
+  ['Who and where', [T('Date (BS)', 'date'), T('Address'),
+    S('Service Category', ['Mechanical','HVAC','Electric','Plumbing','Firefighting','Painting','Cleaning','Housekeeping','Civil','Handyman','New or Others']),
+    S('Level', ['Company','Contractor','Engineer','Sub-Engineer','Officer','Team Leader','Technician','Helper','Labor']),
+    T('Full Name'), T('Mobile Number', 'tel'), T('Alternative Number', 'tel')]],
+  ['Company and skill', [T('Company Name'), T('Company Contact Person'), T('Number of Team Members', 'number'),
+    T('Qualification'), T('License'), T('Years of Experience', 'number')]],
+  ['Work readiness', [S('Own Tools Available', YN),
+    { n: 'Areas They Can Work', t: 'multi', o: ['Kathmandu','Bhaktapur','Lalitpur'] },
+    S('Availability', ['Full-time','Part-time','Job-based','On-call'])]],
+  ['Rates and payment', [S('Rate 1 Type', RATE), T('Rate 1 Amount (NPR)', 'number'), { n: 'Rate 1 Includes', t: 'multi', o: INC },
+    S('Rate 2 Type', RATE), T('Rate 2 Amount (NPR)', 'number'), { n: 'Rate 2 Includes', t: 'multi', o: INC },
+    T('Rate Remarks'), S('Expected Payment Terms', ['Daily','Weekly','Per job','Advance'])]],
+  ['Reference and follow-up', [S('Vehicle Available', YN), T('Reference / Referred By'), T('Last Contact Date (BS)', 'date'),
+    S('Follow-up Status', ['Interested','Not interested','Contact later']), T('Final Remarks'), T('Entry By')]],
+  ['Status', [S('Status', ['Inactive','Active']), T('Active Date (BS)', 'date')]]
+];
+const MONTHS = ['Baisakh','Jestha','Ashadh','Shrawan','Bhadra','Ashwin','Kartik','Mangsir','Poush','Magh','Falgun','Chaitra'];
+
+// ---------- Saved data ----------
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem('dsn.' + k)) ?? d; } catch (e) { return d; } };
+function store(k, v) {
+  try { localStorage.setItem('dsn.' + k, JSON.stringify(v)); return true; }
+  catch (e) { alert('Could not save on this phone. Free some storage and try again.'); return false; }
+}
+let db = load('data', { people: [], reminders: [] });
+let cfg = load('settings', { name: '', url: '', pin: '' });
+const saveDb = () => store('data', db);
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+
+const uid = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+const pad = n => String(n).padStart(2, '0');
+function today() {
+  try { return new NepaliDate(new Date()).format('YYYY-MM-DD'); } catch (e) { return ''; }
+}
+
+// ---------- Small helpers ----------
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k.startsWith('on')) e[k] = v; else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+  }
+  e.append(...kids.filter(x => x !== null && x !== undefined && x !== false));
+  return e;
+}
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.hidden = true; }, 2500);
+}
+function options(list, value, blank) {
+  const all = value && !list.includes(value) ? [...list, value] : list;
+  const nodes = all.map(o => el('option', { value: o, selected: o === value }, o));
+  if (blank !== undefined) nodes.unshift(el('option', { value: '' }, blank));
+  return nodes;
+}
+
+// ---------- Nepali date picker ----------
+function daysIn(y, m) {
+  for (let d = 32; d > 28; d--) if (new NepaliDate(y, m - 1, d).getMonth() === m - 1) return d;
+  return 29;
+}
+function datePicker(label, value, onChange) {
+  const [y0, m0, d0] = (value || '').split('-').map(Number);
+  const years = []; for (let y = 2070; y <= 2090; y++) years.push(String(y));
+  const pick = name => el('select', { class: 'i', 'aria-label': label + ' ' + name });
+  const y = pick('year'), m = pick('month'), d = pick('day');
+  y.append(...options(years, y0 ? String(y0) : '', 'Year'));
+  m.append(el('option', { value: '' }, 'Month'), ...MONTHS.map((n, i) => el('option', { value: i + 1, selected: m0 === i + 1 }, n)));
+  const fillDays = keep => {
+    const max = y.value && m.value && +y.value <= 2090 ? daysIn(+y.value, +m.value) : 32;
+    const list = []; for (let i = 1; i <= max; i++) list.push(String(i));
+    d.replaceChildren(...options(list, keep && keep <= max ? String(keep) : '', 'Day'));
+  };
+  fillDays(d0);
+  let current = value || '';
+  const changed = () => {
+    current = y.value && m.value && d.value ? `${y.value}-${pad(m.value)}-${pad(d.value)}` : '';
+    onChange && onChange(current);
+  };
+  y.onchange = m.onchange = () => { fillDays(+d.value); changed(); };
+  d.onchange = changed;
+  return { node: el('div', { class: 'f', role: 'group', 'aria-label': label }, label, el('div', { class: 'r' }, y, m, d)), get: () => current };
+}
+
+// ---------- New / edit entry ----------
+let editKey = null;
+function blankEntry() {
+  return { 'Date (BS)': today(), 'Entry By': cfg.name, 'Status': 'Inactive' };
+}
+function formView() {
+  const person = editKey && db.people.find(p => p.key === editKey);
+  const data = { ...(person ? person.data : load('draft', null) || blankEntry()) };
+  if (!data.Status) data.Status = 'Inactive';
+  const keep = () => { if (!person) store('draft', data); };
+  const set = (n, v) => { data[n] = v; keep(); };
+  const form = el('form', { style: 'display:flex;flex-direction:column;gap:12px', novalidate: true });
+  let activeDate;
+  for (const [heading, fields] of FORM) {
+    form.append(el('h2', {}, heading));
+    for (const f of fields) {
+      const value = data[f.n] || '';
+      let node;
+      if (f.t === 'date') {
+        node = datePicker(f.n, value, v => set(f.n, v)).node;
+      } else if (f.t === 'multi') {
+        const chosen = value.split(',').map(x => x.trim()).filter(Boolean);
+        const all = [...new Set([...f.o, ...chosen])];
+        const boxes = all.map(o => el('input', { type: 'checkbox', value: o, checked: chosen.includes(o) }));
+        boxes.forEach(b => { b.onchange = () => set(f.n, boxes.filter(x => x.checked).map(x => x.value).join(', ')); });
+        node = el('div', { class: 'f', role: 'group', 'aria-label': f.n }, f.n, el('div', { class: 'c' }, ...all.map((o, i) => el('label', {}, boxes[i], o))));
+      } else if (f.t === 'select') {
+        const s = el('select', { class: 'i' }, ...options(f.o, value, f.n === 'Status' ? undefined : 'Select'));
+        s.onchange = () => {
+          set(f.n, s.value);
+          if (f.n === 'Status') { activeDate.hidden = s.value !== 'Active'; }
+        };
+        node = el('label', { class: 'f' }, f.n, s);
+      } else {
+        const i = el('input', { class: 'i', type: f.t === 'number' ? 'text' : f.t, inputmode: f.t === 'number' ? 'decimal' : false, value });
+        i.oninput = () => set(f.n, i.value);
+        node = el('label', { class: 'f' }, f.n, i);
+      }
+      if (f.n === 'Active Date (BS)') { activeDate = node; node.hidden = data.Status !== 'Active'; }
+      form.append(node);
+    }
+  }
+  form.append(el('button', { class: 'btn solid big', type: 'submit' }, person ? 'Save changes' : 'Save'));
+  form.append(el('button', { class: 'btn big', type: 'button', onclick: () => {
+    if (person) { editKey = null; location.hash = 'all'; }
+    else if (confirm('Clear this form?')) { localStorage.removeItem('dsn.draft'); render(); }
+  } }, person ? 'Cancel' : 'Clear form'));
+  form.onsubmit = e => {
+    e.preventDefault();
+    const name = (data['Full Name'] || '').trim(), mobile = (data['Mobile Number'] || '').trim();
+    if (!name || !mobile) return alert('Please enter Full Name and Mobile Number.');
+    if (data.Status === 'Active' && !data['Active Date (BS)']) return alert('Please pick the Active Date.');
+    const same = db.people.find(p => p.key !== editKey && (p.data['Mobile Number'] || '').trim() === mobile);
+    if (same && !confirm(`This mobile number is already saved for ${same.data['Full Name']}. Save anyway?`)) return;
+    const record = { key: person ? person.key : uid(), updated: new Date().toISOString(), dirty: true, data };
+    if (person) db.people[db.people.indexOf(person)] = record; else db.people.push(record);
+    if (!saveDb()) return;
+    if (person) { editKey = null; location.hash = 'all'; }
+    else { localStorage.removeItem('dsn.draft'); render(); window.scrollTo(0, 0); }
+    toast('Saved');
+    sync();
+  };
+  return [form];
+}
+
+// ---------- People lists ----------
+function change(record, values) {
+  Object.assign(record.data, values);
+  record.updated = new Date().toISOString();
+  record.dirty = true;
+  saveDb(); render(); sync();
+}
+function phone(number) {
+  let d = (number || '').replace(/\D/g, '');
+  if (d.length === 10 && d.startsWith('9')) d = '977' + d;
+  return d;
+}
+function card(p, listName) {
+  const d = p.data, on = d.Status === 'Active';
+  const rate = n => d[`Rate ${n} Type`] || d[`Rate ${n} Amount (NPR)`]
+    ? `${d[`Rate ${n} Type`] || 'Rate'}: NPR ${d[`Rate ${n} Amount (NPR)`] || '-'}` : '';
+  const lines = [
+    [d['Service Category'], d.Level, d['Mobile Number']].filter(Boolean).join(' · '),
+    [d.Address, d['Areas They Can Work']].filter(Boolean).join(' · '),
+    [rate(1), rate(2)].filter(Boolean).join(' · '),
+    on && d['Active Date (BS)'] ? 'Active since ' + d['Active Date (BS)'] : ''
+  ].filter(Boolean).join('\n');
+  const box = el('div', { class: 'card' },
+    el('div', { class: 'top' }, el('strong', {}, d['Full Name'] || 'No name'), el('span', { class: on ? 'badge on' : 'badge' }, on ? 'Active' : 'Inactive')),
+    el('div', { class: 'sub' }, lines));
+  const num = d['Mobile Number'];
+  const contact = el('div', { class: 'r' },
+    el('a', { class: 'btn', href: 'tel:' + (num || '').replace(/[^\d+]/g, '') }, 'Call'),
+    el('a', { class: 'btn', href: 'https://wa.me/' + phone(num), target: '_blank', rel: 'noopener' }, 'WhatsApp'));
+  const edit = () => el('button', { class: 'btn', onclick: () => { editKey = p.key; location.hash = 'new'; } }, 'Edit');
+  if (listName === 'active') contact.append(el('button', { class: 'btn solid', onclick: () => {
+    if (confirm(`Deactivate ${d['Full Name']}?`)) change(p, { Status: 'Inactive' });
+  } }, 'Deactivate'));
+  else contact.append(edit());
+  box.append(contact);
+  if (listName === 'all') {
+    if (on) box.append(el('button', { class: 'btn', onclick: () => {
+      if (confirm(`Deactivate ${d['Full Name']}?`)) change(p, { Status: 'Inactive' });
+    } }, 'Deactivate'));
+    else {
+      const holder = el('div', { class: 'r' });
+      holder.append(el('button', { class: 'btn solid', onclick: () => {
+        const date = datePicker('Active Date (BS)', today());
+        holder.replaceWith(date.node, el('button', { class: 'btn solid big', onclick: () => {
+          if (!date.get()) return alert('Please pick the date.');
+          change(p, { Status: 'Active', 'Active Date (BS)': date.get() });
+        } }, 'Confirm active'));
+      } }, 'Make active'));
+      box.append(holder);
+    }
+  }
+  return box;
+}
+const byName = (a, b) => (a.data['Full Name'] || '').localeCompare(b.data['Full Name'] || '');
+function activeView() {
+  const list = db.people.filter(p => p.data.Status === 'Active').sort(byName);
+  return [el('div', { class: 'card count' }, el('b', {}, String(list.length)), el('span', { class: 'sub' }, 'people active now')),
+    ...list.map(p => card(p, 'active'))];
+}
+const filters = { q: '', cat: '', status: '' };
+function allView() {
+  const out = el('div', { style: 'display:flex;flex-direction:column;gap:12px' });
+  const show = () => {
+    const q = filters.q.toLowerCase();
+    const list = db.people.filter(p => (!filters.cat || p.data['Service Category'] === filters.cat)
+      && (!filters.status || (p.data.Status || 'Inactive') === filters.status)
+      && (!q || ['Full Name','Mobile Number','Address','Areas They Can Work','Company Name'].some(f => (p.data[f] || '').toLowerCase().includes(q))))
+      .sort(byName);
+    out.replaceChildren(el('div', { class: 'sub' }, `${list.length} of ${db.people.length} people`), ...list.map(p => card(p, 'all')));
+  };
+  const search = el('input', { class: 'i', type: 'search', 'aria-label': 'Search', placeholder: 'Search name, mobile or area', value: filters.q });
+  search.oninput = () => { filters.q = search.value; show(); };
+  const cat = el('select', { class: 'i', 'aria-label': 'Category' }, ...options(FORM[0][1][2].o, filters.cat, 'All categories'));
+  cat.onchange = () => { filters.cat = cat.value; show(); };
+  const st = el('select', { class: 'i', 'aria-label': 'Status' }, ...options(['Active','Inactive'], filters.status, 'All status'));
+  st.onchange = () => { filters.status = st.value; show(); };
+  show();
+  return [search, el('div', { class: 'r' }, cat, st), out];
+}
+
+// ---------- Reminders ----------
+function remindersView() {
+  let editing = null, date;
+  const text = el('input', { class: 'i' });
+  const dateHolder = el('div');
+  const setDate = v => { date = datePicker('Date (BS)', v); dateHolder.replaceChildren(date.node); };
+  setDate(today());
+  const button = el('button', { class: 'btn solid big', onclick: () => {
+    if (!text.value.trim() || !date.get()) return alert('Please write the reminder and pick a date.');
+    const data = { 'Date (BS)': date.get(), Reminder: text.value.trim(), Done: editing ? editing.data.Done : '' };
+    if (editing) Object.assign(editing, { data, dirty: true, updated: new Date().toISOString() });
+    else db.reminders.push({ key: uid(), updated: new Date().toISOString(), dirty: true, data });
+    saveDb(); render(); toast('Saved'); sync();
+  } }, 'Add reminder');
+  const list = [...db.reminders].sort((a, b) => (a.data.Done === 'Yes') - (b.data.Done === 'Yes')
+    || (a.data['Date (BS)'] || '').localeCompare(b.data['Date (BS)'] || ''));
+  const now = today();
+  const cards = list.map(r => {
+    const d = r.data, done = d.Done === 'Yes';
+    const box = el('input', { type: 'checkbox', checked: done, 'aria-label': 'Done: ' + d.Reminder, style: 'width:24px;height:24px;flex:none' });
+    box.onchange = () => change(r, { Done: box.checked ? 'Yes' : '' });
+    const note = done ? ' · Done' : d['Date (BS)'] === now ? ' · Today' : d['Date (BS)'] < now ? ' · Overdue' : '';
+    return el('div', { class: 'card' }, el('div', { class: 'r', style: 'align-items:center;gap:12px' }, box,
+      el('div', { style: 'flex:1;min-width:0;overflow-wrap:anywhere' }, el('div', {}, d.Reminder || ''),
+        el('div', { class: note.includes('Over') ? 'sub error' : 'sub' }, (d['Date (BS)'] || '') + note)),
+      el('button', { class: 'btn', style: 'flex:none', onclick: () => {
+        editing = r; text.value = d.Reminder || ''; setDate(d['Date (BS)']); button.textContent = 'Save reminder'; window.scrollTo(0, 0);
+      } }, 'Edit')));
+  });
+  return [el('div', { class: 'card' }, el('label', { class: 'f' }, 'Your reminder', text), dateHolder, button), ...cards];
+}
+
+// ---------- Settings ----------
+const waiting = () => db.people.filter(x => x.dirty).length + db.reminders.filter(x => x.dirty).length;
+let lastError = '';
+function settingsView() {
+  const input = (label, key, type) => {
+    const i = el('input', { class: 'i', type, value: cfg[key] });
+    return { node: el('label', { class: 'f' }, label, i), get: () => i.value.trim(), key };
+  };
+  const fields = [input('Your name (Entry By)', 'name', 'text'), input('Sync web address', 'url', 'url'), input('Secret PIN', 'pin', 'password')];
+  return [
+    el('div', { class: 'card' }, ...fields.map(f => f.node), el('button', { class: 'btn solid big', onclick: () => {
+      fields.forEach(f => { cfg[f.key] = f.get(); });
+      if (cfg.url && !cfg.url.startsWith('https://script.google.com/')) return alert('The address must start with https://script.google.com/');
+      store('settings', cfg); toast('Saved'); sync();
+    } }, 'Save')),
+    el('div', { class: 'card' }, el('strong', {}, 'Sync'), el('div', { id: 'syncinfo', class: 'sub' }),
+      el('button', { class: 'btn', style: 'flex:none', onclick: () => sync(true) }, 'Sync now'),
+      el('button', { class: 'btn', style: 'flex:none', onclick: reload }, 'Reload from Sheet'))
+  ];
+}
+
+// ---------- Sync ----------
+let syncing = false, again = false;
+function status() {
+  const n = waiting();
+  document.getElementById('state').textContent = syncing ? 'Syncing…' : !navigator.onLine ? `Offline · ${n} waiting`
+    : !cfg.url ? 'Sync not set up' : lastError ? 'Sync problem' : n ? `${n} waiting` : 'Synced';
+  const info = document.getElementById('syncinfo');
+  if (info) info.textContent = `Waiting to send: ${n}\nLast sync: ${load('last', 'never')}` + (lastError ? `\nProblem: ${lastError}` : '');
+}
+function merge(local, server, sent) {
+  const map = new Map(local.map(r => [r.key, r]));
+  for (const s of server) {
+    const mine = map.get(s.key);
+    // Keep a local change made while this sync was running.
+    if (mine && mine.dirty && sent.get(s.key) !== mine.updated) continue;
+    map.set(s.key, { key: s.key, updated: s.updated, dirty: false, data: s.data });
+  }
+  return [...map.values()];
+}
+async function sync(manual) {
+  if (!cfg.url || !cfg.pin || !navigator.onLine) { status(); if (manual) toast(!navigator.onLine ? 'You are offline' : 'Enter the address and PIN first'); return; }
+  if (syncing) { again = true; return; }
+  syncing = true; status();
+  const people = db.people.filter(x => x.dirty), reminders = db.reminders.filter(x => x.dirty);
+  const sent = new Map([...people, ...reminders].map(x => [x.key, x.updated]));
+  const before = JSON.stringify(db);
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 90000);
+  try {
+    const res = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ pin: cfg.pin, people, reminders }), signal: stop.signal });
+    const reply = await res.json();
+    if (reply.error) throw new Error(reply.error);
+    if (!Array.isArray(reply.people) || !Array.isArray(reply.reminders)) throw new Error('Unexpected reply');
+    db.people = merge(db.people, reply.people, sent);
+    db.reminders = merge(db.reminders, reply.reminders, sent);
+    saveDb(); lastError = '';
+    store('last', today() + ' ' + new Date().toTimeString().slice(0, 5));
+    // Redraw lists only when something changed; never while a form is being typed in.
+    if (before !== JSON.stringify(db) && ['active', 'all'].includes(page())) render();
+    else if (before !== JSON.stringify(db) && page() === 'reminders' && !document.querySelector('#view input[class=i]').value) render();
+    if (manual) toast('Synced');
+  } catch (e) {
+    lastError = e.name === 'AbortError' || e instanceof TypeError || e instanceof SyntaxError
+      ? 'Could not reach the sheet. Check the address, deployment and internet.' : e.message;
+    if (manual) toast(lastError);
+  } finally {
+    clearTimeout(timer); syncing = false; status();
+    if (again) { again = false; sync(); }
+  }
+}
+
+// Replaces this phone's copy with the Sheet, for rows you deleted in the Sheet.
+async function reload() {
+  if (!navigator.onLine) return toast('You are offline');
+  if (syncing) return toast('Please wait for syncing to finish');
+  await sync();
+  if (lastError || waiting() || !cfg.url) return toast('Sync first, then reload');
+  if (!confirm('Replace the list on this phone with what is in the Sheet?')) return;
+  try {
+    const res = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ pin: cfg.pin }) });
+    const reply = await res.json();
+    if (reply.error || !Array.isArray(reply.people) || !Array.isArray(reply.reminders)) throw new Error();
+    if (waiting()) return toast('Sync first, then reload');
+    db = { people: reply.people, reminders: reply.reminders };
+    saveDb(); render(); toast('Reloaded');
+  } catch (e) { toast('Could not reload. Nothing was changed.'); }
+}
+
+// ---------- Pages ----------
+const PAGES = { new: ['New Entry', formView], active: ['Active', activeView], reminders: ['Reminders', remindersView], all: ['All Manpower', allView], settings: ['Settings', settingsView] };
+const page = () => PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'new';
+function render() {
+  const [title, view] = PAGES[page()];
+  document.getElementById('title').textContent = page() === 'new' && editKey ? 'Edit Entry' : title;
+  document.getElementById('view').replaceChildren(...view());
+  document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.hash === '#' + page()));
+  status();
+}
+window.onhashchange = () => { if (page() !== 'new') editKey = null; render(); window.scrollTo(0, 0); };
+document.querySelector('nav a').onclick = () => { if (editKey) { editKey = null; if (page() === 'new') render(); } };
+document.getElementById('state').onclick = () => sync(true);
+window.addEventListener('online', () => sync());
+window.addEventListener('offline', status);
+window.addEventListener('storage', () => { db = load('data', db); status(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+setInterval(() => { if (!document.hidden && waiting()) sync(); }, 60000);
+render();
+sync();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

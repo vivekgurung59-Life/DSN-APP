@@ -283,35 +283,48 @@ function allView() {
 }
 
 // ---------- Reminders ----------
+function clock(value) {
+  const m = /^(\d{1,2}):(\d{2})/.exec(value || '');
+  return m ? pad(m[1]) + ':' + m[2] : '';
+}
+function show12(value) {
+  if (!value) return '';
+  const [h, m] = value.split(':').map(Number);
+  return `${h % 12 || 12}:${pad(m)} ${h < 12 ? 'AM' : 'PM'}`;
+}
+const when = r => (r.data['Date (BS)'] || '') + ' ' + (clock(r.data.Time) || '99:99');
 function remindersView() {
   let editing = null, date;
   const text = el('input', { class: 'i' });
   const dateHolder = el('div');
   const setDate = v => { date = datePicker('Date (BS)', v); dateHolder.replaceChildren(date.node); };
   setDate(today());
+  const time = el('input', { class: 'i', type: 'time' });
   const button = el('button', { class: 'btn solid big', onclick: () => {
     if (!text.value.trim() || !date.get()) return alert('Please write the reminder and pick a date.');
-    const data = { 'Date (BS)': date.get(), Reminder: text.value.trim(), Done: editing ? editing.data.Done : '' };
+    const data = { 'Date (BS)': date.get(), Time: time.value, Reminder: text.value.trim(), Done: editing ? editing.data.Done : '' };
     if (editing) Object.assign(editing, { data, dirty: true, updated: new Date().toISOString() });
     else db.reminders.push({ key: uid(), updated: new Date().toISOString(), dirty: true, data });
     saveDb(); render(); toast('Saved'); sync();
   } }, 'Add reminder');
   const list = [...db.reminders].sort((a, b) => (a.data.Done === 'Yes') - (b.data.Done === 'Yes')
-    || (a.data['Date (BS)'] || '').localeCompare(b.data['Date (BS)'] || ''));
-  const now = today();
+    || when(a).localeCompare(when(b)));
+  const now = today(), nowTime = new Date().toTimeString().slice(0, 5);
   const cards = list.map(r => {
     const d = r.data, done = d.Done === 'Yes';
     const box = el('input', { type: 'checkbox', checked: done, 'aria-label': 'Done: ' + d.Reminder, style: 'width:24px;height:24px;flex:none' });
     box.onchange = () => change(r, { Done: box.checked ? 'Yes' : '' });
-    const note = done ? ' · Done' : d['Date (BS)'] === now ? ' · Today' : d['Date (BS)'] < now ? ' · Overdue' : '';
+    const at = clock(d.Time);
+    const late = d['Date (BS)'] < now || (d['Date (BS)'] === now && at && at < nowTime);
+    const note = done ? ' · Done' : late ? ' · Overdue' : d['Date (BS)'] === now ? ' · Today' : '';
     return el('div', { class: 'card' }, el('div', { class: 'r', style: 'align-items:center;gap:12px' }, box,
       el('div', { style: 'flex:1;min-width:0;overflow-wrap:anywhere' }, el('div', {}, d.Reminder || ''),
-        el('div', { class: note.includes('Over') ? 'sub error' : 'sub' }, (d['Date (BS)'] || '') + note)),
+        el('div', { class: note.includes('Over') ? 'sub error' : 'sub' }, [d['Date (BS)'], show12(at)].filter(Boolean).join(', ') + note)),
       el('button', { class: 'btn', style: 'flex:none', onclick: () => {
-        editing = r; text.value = d.Reminder || ''; setDate(d['Date (BS)']); button.textContent = 'Save reminder'; window.scrollTo(0, 0);
+        editing = r; text.value = d.Reminder || ''; setDate(d['Date (BS)']); time.value = clock(d.Time); button.textContent = 'Save reminder'; window.scrollTo(0, 0);
       } }, 'Edit')));
   });
-  return [el('div', { class: 'card' }, el('label', { class: 'f' }, 'Your reminder', text), dateHolder, button), ...cards];
+  return [el('div', { class: 'card' }, el('label', { class: 'f' }, 'Your reminder', text), dateHolder, el('label', { class: 'f' }, 'Time (optional)', time), button), ...cards];
 }
 
 // ---------- Settings ----------
@@ -350,7 +363,8 @@ function merge(local, server, sent) {
     const mine = map.get(s.key);
     // Keep a local change made while this sync was running.
     if (mine && mine.dirty && sent.get(s.key) !== mine.updated) continue;
-    map.set(s.key, { key: s.key, updated: s.updated, dirty: false, data: s.data });
+    // Fields the sheet does not have yet stay on the phone.
+    map.set(s.key, { key: s.key, updated: s.updated, dirty: false, data: { ...(mine && mine.data), ...s.data } });
   }
   return [...map.values()];
 }

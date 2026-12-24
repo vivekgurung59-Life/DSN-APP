@@ -229,7 +229,8 @@ function card(p, listName) {
     [d['Service Category'], d.Level, d['Mobile Number']].filter(Boolean).join(' · '),
     [d.Address, d['Areas They Can Work']].filter(Boolean).join(' · '),
     [rate(1), rate(2)].filter(Boolean).join(' · '),
-    on && d['Active Date (BS)'] ? 'Active since ' + d['Active Date (BS)'] : ''
+    on && d['Active Date (BS)'] ? 'Active since ' + d['Active Date (BS)'] : '',
+    d['Entry By'] ? 'Entry by: ' + d['Entry By'] : ''
   ].filter(Boolean).join('\n');
   const box = el('div', { class: 'card' },
     el('div', { class: 'top' }, el('strong', {}, d['Full Name'] || 'No name'), el('span', { class: on ? 'badge on' : 'badge' }, on ? 'Active' : 'Inactive')),
@@ -330,7 +331,8 @@ function remindersView() {
   const button = el('button', { class: 'btn solid big', onclick: () => {
     if (!text.value.trim() || !date.get()) return alert('Please write the reminder and pick a date.');
     if (time.incomplete()) return alert('For the time, pick both the hour and AM or PM.');
-    const data = { 'Date (BS)': date.get(), Time: time.get(), Reminder: text.value.trim(), Done: editing ? editing.data.Done : '' };
+    const data = { 'Date (BS)': date.get(), Time: time.get(), Reminder: text.value.trim(), Done: editing ? editing.data.Done : '',
+      'Set By': editing ? editing.data['Set By'] || '' : cfg.name };
     if (editing) Object.assign(editing, { data, dirty: true, updated: new Date().toISOString() });
     else db.reminders.push({ key: uid(), updated: new Date().toISOString(), dirty: true, data });
     saveDb(); render(); toast('Saved'); sync();
@@ -344,10 +346,11 @@ function remindersView() {
     box.onchange = () => change(r, { Done: box.checked ? 'Yes' : '' });
     const at = clock(d.Time);
     const late = d['Date (BS)'] < now || (d['Date (BS)'] === now && at && at < nowTime);
+    const by = d['Set By'] ? el('div', { class: 'sub' }, 'Set by: ' + d['Set By']) : '';
     const note = done ? ' · Done' : late ? ' · Overdue' : d['Date (BS)'] === now ? ' · Today' : '';
     return el('div', { class: 'card' }, el('div', { class: 'r', style: 'align-items:center;gap:12px' }, box,
       el('div', { style: 'flex:1;min-width:0;overflow-wrap:anywhere' }, el('div', {}, d.Reminder || ''),
-        el('div', { class: note.includes('Over') ? 'sub error' : 'sub' }, [d['Date (BS)'], show12(at)].filter(Boolean).join(', ') + note)),
+        el('div', { class: note.includes('Over') ? 'sub error' : 'sub' }, [d['Date (BS)'], show12(at)].filter(Boolean).join(', ') + note), by),
       el('button', { class: 'btn edit', style: 'flex:none', onclick: () => {
         editing = r; text.value = d.Reminder || ''; setDate(d['Date (BS)']); time.set(d.Time); button.textContent = 'Save reminder'; window.scrollTo(0, 0);
       } }, 'Edit')));

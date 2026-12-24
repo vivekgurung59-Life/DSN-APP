@@ -23,6 +23,10 @@ h2{margin:12px 0 0;font-size:15px;color:#0f766e}
 .c{display:flex;flex-wrap:wrap;gap:8px}
 .c label{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:14px;color:#0f172a}
 .card{background:#fff;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.head{display:flex;flex-direction:column;gap:8px;cursor:pointer}
+.more{display:flex;flex-direction:column;gap:8px}
+.more[hidden]{display:none}
+.mark{display:flex;align-items:center;gap:8px;flex:none}
 .top{display:flex;justify-content:space-between;align-items:center;gap:8px;overflow-wrap:anywhere}
 .sub{font-size:13px;color:#475569;white-space:pre-line;overflow-wrap:anywhere}
 .badge{border-radius:20px;padding:4px 10px;font-size:12px;background:#e2e8f0;color:#334155}
@@ -221,6 +225,7 @@ function phone(number) {
   if (d.length === 10 && d.startsWith('9')) d = '977' + d;
   return d;
 }
+const openCards = new Set(); // people whose buttons are showing
 function card(p, listName) {
   const d = p.data, on = d.Status === 'Active';
   const rate = n => d[`Rate ${n} Type`] || d[`Rate ${n} Amount (NPR)`]
@@ -232,9 +237,20 @@ function card(p, listName) {
     on && d['Active Date (BS)'] ? 'Active since ' + d['Active Date (BS)'] : '',
     d['Entry By'] ? 'Entry by: ' + d['Entry By'] : ''
   ].filter(Boolean).join('\n');
-  const box = el('div', { class: 'card' },
-    el('div', { class: 'top' }, el('strong', {}, d['Full Name'] || 'No name'), el('span', { class: on ? 'badge on' : 'badge' }, on ? 'Active' : 'Inactive')),
+  const arrow = el('span', { class: 'sub', 'aria-hidden': 'true' });
+  const head = el('div', { class: 'head', role: 'button', tabindex: '0' },
+    el('div', { class: 'top' }, el('strong', {}, d['Full Name'] || 'No name'),
+      el('span', { class: 'mark' }, el('span', { class: on ? 'badge on' : 'badge' }, on ? 'Active' : 'Inactive'), arrow)),
     el('div', { class: 'sub' }, lines));
+  const more = el('div', { class: 'more' });
+  const box = el('div', { class: 'card' }, head, more);
+  const show = open => {
+    more.hidden = !open; arrow.textContent = open ? '▲' : '▼';
+    head.setAttribute('aria-expanded', String(open));
+  };
+  head.onclick = () => { openCards.has(p.key) ? openCards.delete(p.key) : openCards.add(p.key); show(openCards.has(p.key)); };
+  head.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); head.click(); } };
+  show(openCards.has(p.key));
   const num = d['Mobile Number'];
   const contact = el('div', { class: 'r actions' },
     el('a', { class: 'btn call', href: 'tel:' + (num || '').replace(/[^\d+]/g, '') }, 'Call'),
@@ -244,9 +260,9 @@ function card(p, listName) {
     if (confirm(`Deactivate ${d['Full Name']}?`)) change(p, { Status: 'Inactive' });
   } }, 'Deactivate'));
   else contact.append(edit());
-  box.append(contact);
+  more.append(contact);
   if (listName === 'all') {
-    if (on) box.append(el('button', { class: 'btn danger big', onclick: () => {
+    if (on) more.append(el('button', { class: 'btn danger big', onclick: () => {
       if (confirm(`Deactivate ${d['Full Name']}?`)) change(p, { Status: 'Inactive' });
     } }, 'Deactivate'));
     else {
@@ -258,7 +274,7 @@ function card(p, listName) {
           change(p, { Status: 'Active', 'Active Date (BS)': date.get() });
         } }, 'Confirm active'));
       } }, 'Make active'));
-      box.append(holder);
+      more.append(holder);
     }
   }
   return box;

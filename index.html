@@ -60,12 +60,12 @@ nav a.on{background:#0f766e;color:#fff;font-weight:700;box-shadow:0 3px 0 #134e4
 'use strict';
 const S = (t, o) => ({ n: t, t: 'select', o });
 const T = (n, t = 'text') => ({ n, t });
-const RATE = ['Per day', 'Per job', 'Per hour', 'Measurement-wise'];
+const RATE = ['Per day', 'Per job', 'Per hour', 'Measurement-wise', 'Per month'];
 const INC = ['Labor', 'Tools', 'Transportation', 'Materials'];
 const YN = ['Yes', 'No'];
 const FORM = [
   ['Who and where', [T('Date (BS)', 'date'), T('Address'),
-    S('Service Category', ['Mechanical','HVAC','Electric','Plumbing','Firefighting','Painting','Cleaning','Housekeeping','Civil','Handyman','New or Others']),
+    S('Service Category', ['Mechanical','HVAC','Electric','Plumbing','Firefighting','Painting','Cleaning','Housekeeping','Handyman','Engineering','Others']),
     S('Level', ['Company','Contractor','Engineer','Sub-Engineer','Officer','Team Leader','Technician','Helper','Labor']),
     T('Full Name'), T('Mobile Number', 'tel'), T('Alternative Number', 'tel')]],
   ['Company and skill', [T('Company Name'), T('Company Contact Person'), T('Number of Team Members', 'number'),
@@ -75,7 +75,7 @@ const FORM = [
     S('Availability', ['Full-time','Part-time','Job-based','On-call'])]],
   ['Rates and payment', [S('Rate 1 Type', RATE), T('Rate 1 Amount (NPR)', 'number'), { n: 'Rate 1 Includes', t: 'multi', o: INC },
     S('Rate 2 Type', RATE), T('Rate 2 Amount (NPR)', 'number'), { n: 'Rate 2 Includes', t: 'multi', o: INC },
-    T('Rate Remarks'), S('Expected Payment Terms', ['Daily','Weekly','Per job','Advance'])]],
+    T('Rate Remarks'), S('Expected Payment Terms', ['Daily','Weekly','Monthly','Per job','Advance'])]],
   ['Reference and follow-up', [S('Vehicle Available', YN), T('Reference / Referred By'), T('Last Contact Date (BS)', 'date'),
     S('Follow-up Status', ['Interested','Not interested','Contact later']), T('Final Remarks'), T('Entry By')]],
   ['Status', [S('Status', ['Inactive','Active']), T('Active Date (BS)', 'date')]]
@@ -90,7 +90,21 @@ function store(k, v) {
 }
 let db = load('data', { people: [], reminders: [] });
 let cfg = load('settings', { name: '', url: '', pin: '' });
-const saveDb = () => store('data', db);
+// Inside the Android app, hand the phone what it needs to ring and to send while closed.
+let monthStarts;
+function toNative(full) {
+  if (!window.DSNNative) return;
+  if (!monthStarts) {
+    monthStarts = {};
+    for (let y = 2080; y <= 2090; y++) for (let m = 1; m <= 12; m++) try {
+      const d = new NepaliDate(y, m - 1, 1).toJsDate();
+      monthStarts[y + '-' + pad(m)] = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5;
+    } catch (e) {}
+  }
+  window.DSNNative.save(JSON.stringify({ full: !!full, url: cfg.url, pin: cfg.pin, months: monthStarts,
+    people: db.people.filter(x => x.dirty), reminders: db.reminders }));
+}
+const saveDb = () => { const ok = store('data', db); toNative(); return ok; };
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
 const uid = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
@@ -294,7 +308,7 @@ function allView() {
       && (!filters.status || (p.data.Status || 'Inactive') === filters.status)
       && (!q || ['Full Name','Mobile Number','Address','Areas They Can Work','Company Name'].some(f => (p.data[f] || '').toLowerCase().includes(q))))
       .sort(byName);
-    out.replaceChildren(el('div', { class: 'sub' }, `${list.length} of ${db.people.length} people`), ...list.map(p => card(p, 'all')));
+    out.replaceChildren(el('div', { class: 'sub' }, (filters.q || filters.cat || filters.status ? `${list.length} of ${db.people.length}` : `Total: ${db.people.length}`) + (db.people.length === 1 ? ' person' : ' people')), ...list.map(p => card(p, 'all')));
   };
   const search = el('input', { class: 'i', type: 'search', 'aria-label': 'Search', placeholder: 'Search name, mobile or area', value: filters.q });
   search.oninput = () => { filters.q = search.value; show(); };
@@ -387,7 +401,7 @@ function settingsView() {
     el('div', { class: 'card' }, ...fields.map(f => f.node), el('button', { class: 'btn solid big', onclick: () => {
       fields.forEach(f => { cfg[f.key] = f.get(); });
       if (cfg.url && !cfg.url.startsWith('https://script.google.com/')) return alert('The address must start with https://script.google.com/');
-      store('settings', cfg); toast('Saved'); sync();
+      store('settings', cfg); toNative(); toast('Saved'); sync();
     } }, 'Save')),
     el('div', { class: 'card' }, el('strong', {}, 'Sync'), el('div', { id: 'syncinfo', class: 'sub' }),
       el('button', { class: 'btn big', onclick: () => sync(true) }, 'Sync now'),
@@ -431,7 +445,7 @@ async function sync(manual) {
     if (!Array.isArray(reply.people) || !Array.isArray(reply.reminders)) throw new Error('Unexpected reply');
     db.people = merge(db.people, reply.people, sent);
     db.reminders = merge(db.reminders, reply.reminders, sent);
-    saveDb(); lastError = '';
+    saveDb(); toNative(true); lastError = '';
     store('last', today() + ' ' + new Date().toTimeString().slice(0, 5));
     // Redraw lists only when something changed; never while a form is being typed in.
     if (before !== JSON.stringify(db) && ['active', 'all'].includes(page())) render();
@@ -461,7 +475,7 @@ async function reload() {
     if (reply.error || !Array.isArray(reply.people) || !Array.isArray(reply.reminders)) throw new Error();
     if (waiting()) return toast('Sync first, then reload');
     db = { people: reply.people, reminders: reply.reminders };
-    saveDb(); render(); toast('Reloaded');
+    saveDb(); toNative(true); render(); toast('Reloaded');
   } catch (e) { toast('Could not reload. Nothing was changed.'); }
 }
 
@@ -485,7 +499,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) sync
 setInterval(() => { if (!document.hidden && waiting()) sync(); }, 60000);
 render();
 sync();
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+toNative();
+if (!window.DSNNative && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
 </body>
 </html>

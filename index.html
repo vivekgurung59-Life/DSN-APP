@@ -19,7 +19,10 @@ h2{margin:12px 0 0;font-size:15px;color:#0f766e}
 .i{min-height:46px;border:1px solid #cbd5e1;border-radius:10px;padding:0 10px;font-size:16px;background:#fff;color:#0f172a;width:100%;font-family:inherit}
 .r{display:flex;gap:8px}
 .r>.i{flex:1 1 0;min-width:0;padding:0 4px}
-.actions{flex-wrap:wrap}
+.actions{flex-wrap:nowrap;gap:6px}
+.actions .btn{flex:1 1 0;font-size:12px;padding:4px 1px}
+.details{display:flex;flex-direction:column;gap:6px;border-top:1px solid #e2e8f0;padding-top:8px}
+.line{display:grid;grid-template-columns:42% 1fr;gap:8px;overflow-wrap:anywhere;font-size:14px}
 .c{display:flex;flex-wrap:wrap;gap:8px}
 .c label{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:14px;color:#0f172a}
 .card{background:#fff;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
@@ -63,9 +66,11 @@ const T = (n, t = 'text') => ({ n, t });
 const RATE = ['Per day', 'Per job', 'Per hour', 'Measurement-wise', 'Per month'];
 const INC = ['Labor', 'Tools', 'Transportation', 'Materials'];
 const YN = ['Yes', 'No'];
+const SERVICES = [1, 2, 3, 4, 5].map(n => 'Major Service ' + n);
 const FORM = [
   ['Who and where', [T('Date (BS)', 'date'), T('Address'),
-    S('Service Category', ['Mechanical','HVAC','Electric','Plumbing','Firefighting','Painting','Cleaning','Housekeeping','Handyman','Engineering','Others']),
+    S('Service Category', ['Mechanical','HVAC','Electric','Plumbing','Firefighting','Painting','Cleaning','Housekeeping','Handyman','Engineering','Suppliers','Others']),
+    ...SERVICES.map(n => T(n)),
     S('Level', ['Company','Contractor','Engineer','Sub-Engineer','Officer','Team Leader','Technician','Helper','Labor']),
     T('Full Name'), T('Mobile Number', 'tel'), T('Alternative Number', 'tel')]],
   ['Company and skill', [T('Company Name'), T('Company Contact Person'), T('Number of Team Members', 'number'),
@@ -240,12 +245,14 @@ function phone(number) {
   return d;
 }
 const openCards = new Set(); // people whose buttons are showing
+const openDetails = new Set(); // and whose full details are showing
 function card(p, listName) {
   const d = p.data, on = d.Status === 'Active';
   const rate = n => d[`Rate ${n} Type`] || d[`Rate ${n} Amount (NPR)`]
     ? `${d[`Rate ${n} Type`] || 'Rate'}: NPR ${d[`Rate ${n} Amount (NPR)`] || '-'}` : '';
   const lines = [
     [d['Service Category'], d.Level, d['Mobile Number']].filter(Boolean).join(' · '),
+    SERVICES.some(n => d[n]) ? 'Services: ' + SERVICES.map(n => d[n]).filter(Boolean).join(', ') : '',
     [d.Address, d['Areas They Can Work']].filter(Boolean).join(' · '),
     [rate(1), rate(2)].filter(Boolean).join(' · '),
     on && d['Active Date (BS)'] ? 'Active since ' + d['Active Date (BS)'] : '',
@@ -270,11 +277,33 @@ function card(p, listName) {
     el('a', { class: 'btn call', href: 'tel:' + (num || '').replace(/[^\d+]/g, '') }, 'Call'),
     el('a', { class: 'btn wa', href: 'https://wa.me/' + phone(num), target: '_blank', rel: 'noopener' }, 'WhatsApp'));
   const edit = () => el('button', { class: 'btn edit', onclick: () => { editKey = p.key; location.hash = 'new'; } }, 'Edit');
-  if (listName === 'active') contact.append(el('button', { class: 'btn danger', onclick: () => {
+  if (listName === 'active') contact.append(el('button', { class: 'btn danger big', onclick: () => {
     if (confirm(`Deactivate ${d['Full Name']}?`)) change(p, { Status: 'Inactive' });
   } }, 'Deactivate'));
   else contact.append(edit());
+  const details = el('div', { class: 'details' });
+  const view = el('button', { class: 'btn', type: 'button' }, 'View details');
+  const showDetails = open => {
+    view.textContent = open ? 'Hide details' : 'View details';
+    view.setAttribute('aria-expanded', String(open));
+    details.hidden = !open;
+    if (!open) return details.replaceChildren();
+    const rows = ['Date (BS)', ...FORM.flatMap(section => section[1].map(f => f.n))]
+      .filter((n, i, all) => d[n] && all.indexOf(n) === i)
+      .map(n => el('div', { class: 'line' }, el('span', { class: 'sub' }, n), el('span', {}, String(d[n]))));
+    details.replaceChildren(...rows, el('button', { class: 'btn big', type: 'button', onclick: () => toggle(false) }, 'Close'));
+  };
+  const toggle = open => {
+    open ? openDetails.add(p.key) : openDetails.delete(p.key);
+    showDetails(open);
+    if (!open) box.scrollIntoView({ block: 'nearest' });
+  };
+  view.onclick = () => toggle(!openDetails.has(p.key));
+  // Edit, then View details, in the same row.
+  if (listName === 'active') contact.insertBefore(view, contact.lastChild); else contact.append(view);
   more.append(contact);
+  showDetails(openDetails.has(p.key));
+  if (listName === 'active') more.append(contact.lastChild);
   if (listName === 'all') {
     if (on) more.append(el('button', { class: 'btn danger big', onclick: () => {
       if (confirm(`Deactivate ${d['Full Name']}?`)) change(p, { Status: 'Inactive' });
@@ -291,6 +320,7 @@ function card(p, listName) {
       more.append(holder);
     }
   }
+  more.append(details);
   return box;
 }
 const byName = (a, b) => (a.data['Full Name'] || '').localeCompare(b.data['Full Name'] || '');
@@ -306,11 +336,11 @@ function allView() {
     const q = filters.q.toLowerCase();
     const list = db.people.filter(p => (!filters.cat || p.data['Service Category'] === filters.cat)
       && (!filters.status || (p.data.Status || 'Inactive') === filters.status)
-      && (!q || ['Full Name','Mobile Number','Address','Areas They Can Work','Company Name'].some(f => (p.data[f] || '').toLowerCase().includes(q))))
+      && (!q || ['Full Name','Mobile Number','Address','Areas They Can Work','Company Name', ...SERVICES].some(f => (p.data[f] || '').toLowerCase().includes(q))))
       .sort(byName);
     out.replaceChildren(el('div', { class: 'sub' }, (filters.q || filters.cat || filters.status ? `${list.length} of ${db.people.length}` : `Total: ${db.people.length}`) + (db.people.length === 1 ? ' person' : ' people')), ...list.map(p => card(p, 'all')));
   };
-  const search = el('input', { class: 'i', type: 'search', 'aria-label': 'Search', placeholder: 'Search name, mobile or area', value: filters.q });
+  const search = el('input', { class: 'i', type: 'search', 'aria-label': 'Search', placeholder: 'Search name, mobile, area, service', value: filters.q });
   search.oninput = () => { filters.q = search.value; show(); };
   const cat = el('select', { class: 'i', 'aria-label': 'Category' }, ...options(FORM[0][1][2].o, filters.cat, 'All categories'));
   cat.onchange = () => { filters.cat = cat.value; show(); };

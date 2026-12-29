@@ -13,6 +13,23 @@ body{margin:0;background:#f1f5f9;color:#0f172a;font-family:system-ui,sans-serif;
 header{position:sticky;top:0;z-index:2;background:#0f766e;color:#fff;padding:16px;display:flex;justify-content:space-between;align-items:center}
 h1{margin:0;font-size:20px}
 header button{background:none;border:0;color:#fff;font-size:13px;min-height:32px}
+.head-right{display:flex;align-items:center;gap:6px}
+.gear{color:#fff;text-decoration:none;font-size:24px;width:40px;height:40px;display:flex;align-items:center;justify-content:center;border-radius:10px;background:rgba(255,255,255,.14)}
+.stack{display:flex;flex-direction:column;gap:8px}
+.card.owed{background:#fee2e2;border:2px solid #dc2626}
+.badge.warn{background:#fee2e2;color:#b91c1c}
+.owed .badge.warn{background:#dc2626;color:#fff}
+dialog{width:min(94vw,520px);max-height:88vh;border:0;border-radius:16px;padding:14px;color:#0f172a;overflow:auto}
+dialog::backdrop{background:rgba(15,23,42,.55)}
+dialog>.body{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.x{border:0;background:#f1f5f9;border-radius:10px;width:40px;height:40px;font-size:16px;flex:none}
+.picklist{display:flex;flex-direction:column;gap:6px;max-height:34vh;min-height:90px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:10px;padding:6px}
+.pick{display:flex;align-items:center;gap:8px;border-bottom:1px solid #f1f5f9;padding:2px 0}
+.pick.stack{align-items:stretch}
+.pick>label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:44px}
+.pick input[type=checkbox]{width:22px;height:22px;flex:none}
+.pick.none{opacity:.5}
+.pick .qty{width:76px;flex:none}
 main{padding:16px;max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
 h2{margin:12px 0 0;font-size:15px;color:#0f766e}
 .f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:#475569;flex:1;min-width:0}
@@ -21,11 +38,12 @@ h2{margin:12px 0 0;font-size:15px;color:#0f766e}
 .r>.i{flex:1 1 0;min-width:0;padding:0 4px}
 .actions{flex-wrap:nowrap;gap:6px}
 .actions .btn{flex:1 1 0;font-size:12px;padding:4px 1px}
+@media (max-width:340px){.actions{gap:4px}.actions .btn{font-size:11px}}
 .details{display:flex;flex-direction:column;gap:6px;border-top:1px solid #e2e8f0;padding-top:8px}
 .line{display:grid;grid-template-columns:42% 1fr;gap:8px;overflow-wrap:anywhere;font-size:14px}
 .c{display:flex;flex-wrap:wrap;gap:8px}
 .c label{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;font-size:14px;color:#0f172a}
-.card{background:#fff;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.card{scroll-margin:76px 0 76px;background:#fff;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .head{display:flex;flex-direction:column;gap:8px;cursor:pointer}
 .more{display:flex;flex-direction:column;gap:8px}
 .more[hidden]{display:none}
@@ -34,29 +52,29 @@ h2{margin:12px 0 0;font-size:15px;color:#0f766e}
 .sub{font-size:13px;color:#475569;white-space:pre-line;overflow-wrap:anywhere}
 .badge{border-radius:20px;padding:4px 10px;font-size:12px;background:#e2e8f0;color:#334155}
 .badge.on{background:#dcfce7;color:#166534}
-.btn{flex:1 1 90px;min-width:0;min-height:48px;border-radius:14px;border:0;background:linear-gradient(#ffffff,#e6fffa);color:#0f766e;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;padding:4px 8px;font-family:inherit;cursor:pointer;box-shadow:inset 0 0 0 2px #0f766e,0 4px 0 #0f766e;margin-bottom:4px;transition:transform .08s,box-shadow .08s}
-.btn.solid{background:linear-gradient(#0f8578,#0f766e);color:#fff;box-shadow:0 4px 0 #134e4a,0 8px 14px rgba(15,118,110,.3)}
-.btn.call{background:linear-gradient(#2563eb,#1d4ed8);color:#fff;box-shadow:0 4px 0 #1e3a8a}
-.btn.wa{background:linear-gradient(#16803d,#166534);color:#fff;box-shadow:0 4px 0 #14532d}
-.btn.edit{background:linear-gradient(#fcd34d,#fbbf24);color:#451a03;box-shadow:0 4px 0 #b45309}
-.btn.danger{background:linear-gradient(#dc2626,#b91c1c);color:#fff;box-shadow:0 4px 0 #7f1d1d}
-.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #134e4a}
+.btn{flex:1 1 90px;min-width:0;min-height:46px;border-radius:12px;border:1px solid #cde5e2;background:#eef8f6;color:#0f766e;font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;padding:4px 8px;font-family:inherit;cursor:pointer;transition:transform .1s,filter .1s}
+.btn.solid{background:#0f766e;border-color:#0f766e;color:#fff;box-shadow:0 2px 8px rgba(15,118,110,.22)}
+.btn.call{background:#eaf1fe;border-color:#d3e0fc;color:#1d4ed8}
+.btn.wa{background:#e8f6ed;border-color:#cdead8;color:#166534}
+.btn.edit{background:#fdf4dc;border-color:#f8e5ac;color:#854d0e}
+.btn.danger{background:#fdeeee;border-color:#f7d4d4;color:#b91c1c}
+.btn:active{transform:scale(.97);filter:brightness(.95)}
 .big{flex:none;width:100%;min-height:54px;font-size:17px}
 .count{text-align:center}.count b{font-size:36px;color:#0f766e}
 .error{color:#b91c1c}
 nav{position:fixed;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(5,1fr);background:#fff;border-top:1px solid #e2e8f0}
 nav a{text-align:center;line-height:42px;margin:7px 3px;border-radius:12px;font-size:12px;color:#475569;text-decoration:none;min-width:0}
-nav a.on{background:#0f766e;color:#fff;font-weight:700;box-shadow:0 3px 0 #134e4a}
+nav a.on{background:#0f766e;color:#fff;font-weight:700}
 #toast{position:fixed;bottom:70px;left:16px;right:16px;background:#0f172a;color:#fff;padding:12px;border-radius:10px;text-align:center;z-index:3}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<header><h1 id="title"></h1><button id="state" type="button"></button></header>
+<header><h1 id="title"></h1><div class="head-right"><button id="state" type="button"></button><a class="gear" href="#settings" aria-label="Settings">⚙</a></div></header>
 <main id="view"></main>
 <div id="toast" role="status" hidden></div>
 <nav>
-<a href="#new">New</a><a href="#active">Active</a><a href="#reminders">Reminders</a><a href="#all">All</a><a href="#settings">Settings</a>
+<a href="#new">New</a><a href="#active">Active</a><a href="#reminders">Reminders</a><a href="#all">All</a><a href="#tools">Tools</a>
 </nav>
 <script src="nepali-date.js"></script>
 <script>
@@ -83,7 +101,7 @@ const FORM = [
     T('Rate Remarks'), S('Expected Payment Terms', ['Daily','Weekly','Monthly','Per job','Advance'])]],
   ['Reference and follow-up', [S('Vehicle Available', YN), T('Reference / Referred By'), T('Last Contact Date (BS)', 'date'),
     S('Follow-up Status', ['Interested','Not interested','Contact later']), T('Final Remarks'), T('Entry By')]],
-  ['Status', [S('Status', ['Inactive','Active']), T('Active Date (BS)', 'date')]]
+  ['Status', [S('Status', ['Inactive','Active','Tools not collected']), T('Active Date (BS)', 'date'), T('End Date (BS)', 'date')]]
 ];
 const MONTHS = ['Baisakh','Jestha','Ashadh','Shrawan','Bhadra','Ashwin','Kartik','Mangsir','Poush','Magh','Falgun','Chaitra'];
 
@@ -93,7 +111,8 @@ function store(k, v) {
   try { localStorage.setItem('dsn.' + k, JSON.stringify(v)); return true; }
   catch (e) { alert('Could not save on this phone. Free some storage and try again.'); return false; }
 }
-let db = load('data', { people: [], reminders: [] });
+const withTools = d => ({ people: [], reminders: [], tools: [], issues: [], ...d });
+let db = withTools(load('data', {}));
 let cfg = load('settings', { name: '', url: '', pin: '' });
 // Inside the Android app, hand the phone what it needs to ring and to send while closed.
 let monthStarts;
@@ -107,7 +126,8 @@ function toNative(full) {
     } catch (e) {}
   }
   window.DSNNative.save(JSON.stringify({ full: !!full, url: cfg.url, pin: cfg.pin, months: monthStarts,
-    people: db.people.filter(x => x.dirty), reminders: db.reminders }));
+    people: db.people.filter(x => x.dirty), reminders: db.reminders,
+    tools: db.tools.filter(x => x.dirty), issues: db.issues.filter(x => x.dirty) }));
 }
 const saveDb = () => { const ok = store('data', db); toNative(); return ok; };
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
@@ -179,8 +199,8 @@ function formView() {
   const keep = () => { if (!person) store('draft', data); };
   const set = (n, v) => { data[n] = v; keep(); };
   const form = el('form', { style: 'display:flex;flex-direction:column;gap:12px', novalidate: true });
-  let activeDate;
   for (const [heading, fields] of FORM) {
+    if (heading === 'Status') continue; // changed only with the Make active and Deactivate buttons
     form.append(el('h2', {}, heading));
     for (const f of fields) {
       const value = data[f.n] || '';
@@ -194,18 +214,14 @@ function formView() {
         boxes.forEach(b => { b.onchange = () => set(f.n, boxes.filter(x => x.checked).map(x => x.value).join(', ')); });
         node = el('div', { class: 'f', role: 'group', 'aria-label': f.n }, f.n, el('div', { class: 'c' }, ...all.map((o, i) => el('label', {}, boxes[i], o))));
       } else if (f.t === 'select') {
-        const s = el('select', { class: 'i' }, ...options(f.o, value, f.n === 'Status' ? undefined : 'Select'));
-        s.onchange = () => {
-          set(f.n, s.value);
-          if (f.n === 'Status') { activeDate.hidden = s.value !== 'Active'; }
-        };
+        const s = el('select', { class: 'i' }, ...options(f.o, value, 'Select'));
+        s.onchange = () => set(f.n, s.value);
         node = el('label', { class: 'f' }, f.n, s);
       } else {
         const i = el('input', { class: 'i', type: f.t === 'number' ? 'text' : f.t, inputmode: f.t === 'number' ? 'decimal' : false, value });
         i.oninput = () => set(f.n, i.value);
         node = el('label', { class: 'f' }, f.n, i);
       }
-      if (f.n === 'Active Date (BS)') { activeDate = node; node.hidden = data.Status !== 'Active'; }
       form.append(node);
     }
   }
@@ -218,11 +234,12 @@ function formView() {
     e.preventDefault();
     const name = (data['Full Name'] || '').trim(), mobile = (data['Mobile Number'] || '').trim();
     if (!name || !mobile) return alert('Please enter Full Name and Mobile Number.');
-    if (data.Status === 'Active' && !data['Active Date (BS)']) return alert('Please pick the Active Date.');
     const same = db.people.find(p => p.key !== editKey && (p.data['Mobile Number'] || '').trim() === mobile);
     if (same && !confirm(`This mobile number is already saved for ${same.data['Full Name']}. Save anyway?`)) return;
     const record = { key: person ? person.key : uid(), updated: new Date().toISOString(), dirty: true, data };
-    if (person) db.people[db.people.indexOf(person)] = record; else db.people.push(record);
+    const at = person ? db.people.findIndex(p => p.key === person.key) : -1;
+    if (at > -1) for (const n of ['Status', 'Active Date (BS)', 'End Date (BS)']) data[n] = db.people[at].data[n] || '';
+    if (at > -1) db.people[at] = record; else db.people.push(record);
     if (!saveDb()) return;
     if (person) { editKey = null; location.hash = 'all'; }
     else { localStorage.removeItem('dsn.draft'); render(); window.scrollTo(0, 0); }
@@ -234,6 +251,7 @@ function formView() {
 
 // ---------- People lists ----------
 function change(record, values) {
+  record = db.people.find(x => x.key === record.key) || db.reminders.find(x => x.key === record.key) || record;
   Object.assign(record.data, values);
   record.updated = new Date().toISOString();
   record.dirty = true;
@@ -247,29 +265,42 @@ function phone(number) {
 const openCards = new Set(); // people whose buttons are showing
 const openDetails = new Set(); // and whose full details are showing
 function card(p, listName) {
-  const d = p.data, on = d.Status === 'Active';
+  const d = p.data, on = d.Status === 'Active', owed = owes(p), held = heldBy(p.key);
   const rate = n => d[`Rate ${n} Type`] || d[`Rate ${n} Amount (NPR)`]
     ? `${d[`Rate ${n} Type`] || 'Rate'}: NPR ${d[`Rate ${n} Amount (NPR)`] || '-'}` : '';
+  // Only what is needed at a glance; everything else is under View details.
   const lines = [
-    [d['Service Category'], d.Level, d['Mobile Number']].filter(Boolean).join(' · '),
+    [d['Service Category'], d.Level].filter(Boolean).join(' · '),
+    d['Company Name'],
+    d['Mobile Number'],
+    d.Address,
     SERVICES.some(n => d[n]) ? 'Services: ' + SERVICES.map(n => d[n]).filter(Boolean).join(', ') : '',
-    [d.Address, d['Areas They Can Work']].filter(Boolean).join(' · '),
     [rate(1), rate(2)].filter(Boolean).join(' · '),
-    on && d['Active Date (BS)'] ? 'Active since ' + d['Active Date (BS)'] : '',
+    held.length ? 'Tools: ' + held.map(i => `${toolName(i)} × ${left(i)}`).join(', ') : '',
+    d['Follow-up Status'] ? 'Follow-up: ' + d['Follow-up Status'] : '',
     d['Entry By'] ? 'Entry by: ' + d['Entry By'] : ''
   ].filter(Boolean).join('\n');
   const arrow = el('span', { class: 'sub', 'aria-hidden': 'true' });
   const head = el('div', { class: 'head', role: 'button', tabindex: '0' },
     el('div', { class: 'top' }, el('strong', {}, d['Full Name'] || 'No name'),
-      el('span', { class: 'mark' }, el('span', { class: on ? 'badge on' : 'badge' }, on ? 'Active' : 'Inactive'), arrow)),
+      el('span', { class: 'mark' }, el('span', { class: on ? 'badge on' : owed ? 'badge warn' : 'badge' }, stateOf(p)), arrow)),
     el('div', { class: 'sub' }, lines));
   const more = el('div', { class: 'more' });
-  const box = el('div', { class: 'card' }, head, more);
+  const box = el('div', { class: owed ? 'card owed' : 'card' }, head, more);
   const show = open => {
     more.hidden = !open; arrow.textContent = open ? '▲' : '▼';
     head.setAttribute('aria-expanded', String(open));
+    box.classList.toggle('open', open);
   };
-  head.onclick = () => { openCards.has(p.key) ? openCards.delete(p.key) : openCards.add(p.key); show(openCards.has(p.key)); };
+  box.close = () => { openCards.delete(p.key); openDetails.delete(p.key); show(false); showDetails(false); };
+  box.busy = () => openDetails.has(p.key) || !!more.querySelector('select');
+  head.onclick = () => {
+    if (openCards.has(p.key)) return box.close();
+    document.querySelectorAll('#view .card.open').forEach(other => other.close());
+    openCards.add(p.key); show(true);
+    box.scrollIntoView({ block: 'nearest' });
+    openedAt = window.scrollY;
+  };
   head.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); head.click(); } };
   show(openCards.has(p.key));
   const num = d['Mobile Number'];
@@ -277,10 +308,7 @@ function card(p, listName) {
     el('a', { class: 'btn call', href: 'tel:' + (num || '').replace(/[^\d+]/g, '') }, 'Call'),
     el('a', { class: 'btn wa', href: 'https://wa.me/' + phone(num), target: '_blank', rel: 'noopener' }, 'WhatsApp'));
   const edit = () => el('button', { class: 'btn edit', onclick: () => { editKey = p.key; location.hash = 'new'; } }, 'Edit');
-  if (listName === 'active') contact.append(el('button', { class: 'btn danger big', onclick: () => {
-    if (confirm(`Deactivate ${d['Full Name']}?`)) change(p, { Status: 'Inactive' });
-  } }, 'Deactivate'));
-  else contact.append(edit());
+  if (listName === 'all') contact.append(edit());
   const details = el('div', { class: 'details' });
   const view = el('button', { class: 'btn', type: 'button' }, 'View details');
   const showDetails = open => {
@@ -296,55 +324,59 @@ function card(p, listName) {
   const toggle = open => {
     open ? openDetails.add(p.key) : openDetails.delete(p.key);
     showDetails(open);
-    if (!open) box.scrollIntoView({ block: 'nearest' });
+    if (!open) { box.scrollIntoView({ block: 'nearest' }); openedAt = window.scrollY; }
   };
   view.onclick = () => toggle(!openDetails.has(p.key));
   // Edit, then View details, in the same row.
-  if (listName === 'active') contact.insertBefore(view, contact.lastChild); else contact.append(view);
+  contact.append(view);
   more.append(contact);
   showDetails(openDetails.has(p.key));
-  if (listName === 'active') more.append(contact.lastChild);
-  if (listName === 'all') {
-    if (on) more.append(el('button', { class: 'btn danger big', onclick: () => {
-      if (confirm(`Deactivate ${d['Full Name']}?`)) change(p, { Status: 'Inactive' });
-    } }, 'Deactivate'));
-    else {
-      const holder = el('div', { class: 'r' });
-      holder.append(el('button', { class: 'btn solid big', onclick: () => {
-        const date = datePicker('Active Date (BS)', today());
-        holder.replaceWith(date.node, el('button', { class: 'btn solid big', onclick: () => {
-          if (!date.get()) return alert('Please pick the date.');
-          change(p, { Status: 'Active', 'Active Date (BS)': date.get() });
-        } }, 'Confirm active'));
-      } }, 'Make active'));
-      more.append(holder);
-    }
-  }
+  if (on) more.append(el('button', { class: 'btn danger big', onclick: () => deactivate(p.key) }, 'Deactivate'));
+  else if (owed) more.append(el('button', { class: 'btn danger big', onclick: () => deactivate(p.key) }, 'Collect tools'));
+  else more.append(el('button', { class: 'btn solid big', onclick: () => activate(p.key) }, 'Make active'));
   more.append(details);
   return box;
 }
+// Scrolling puts the buttons away. While details or a date are being used,
+// they stay until that person has left the screen.
+let openedAt = 0;
+window.addEventListener('scroll', () => {
+  document.querySelectorAll('#view .card.open').forEach(box => {
+    const r = box.getBoundingClientRect();
+    const gone = box.busy() ? r.bottom < 70 || r.top > window.innerHeight - 70 : Math.abs(window.scrollY - openedAt) > 30;
+    if (gone) box.close();
+  });
+}, { passive: true });
 const byName = (a, b) => (a.data['Full Name'] || '').localeCompare(b.data['Full Name'] || '');
 function activeView() {
-  const list = db.people.filter(p => p.data.Status === 'Active').sort(byName);
-  return [el('div', { class: 'card count' }, el('b', {}, String(list.length)), el('span', { class: 'sub' }, 'people active now')),
+  const list = db.people.filter(p => stateOf(p) !== 'Inactive').sort(byName);
+  const working = list.filter(p => p.data.Status === 'Active').length, owing = list.length - working;
+  return [el('div', { class: 'card count' }, el('b', {}, String(working)), el('span', { class: 'sub' }, 'people active now'),
+    owing ? el('div', { class: 'sub error' }, owing + ' with tools not collected') : null),
     ...list.map(p => card(p, 'active'))];
 }
 const filters = { q: '', cat: '', status: '' };
+// Looks through everything entered for a person. With several words, all must be found.
+function matches(p, q) {
+  const names = ['Date (BS)', 'Status', 'Active Date (BS)', ...FORM.flatMap(section => section[1].map(f => f.n))];
+  const text = names.map(n => p.data[n] || '').join(' \n ').toLowerCase();
+  return q.split(/\s+/).every(word => text.includes(word));
+}
 function allView() {
   const out = el('div', { style: 'display:flex;flex-direction:column;gap:12px' });
   const show = () => {
     const q = filters.q.toLowerCase();
     const list = db.people.filter(p => (!filters.cat || p.data['Service Category'] === filters.cat)
-      && (!filters.status || (p.data.Status || 'Inactive') === filters.status)
-      && (!q || ['Full Name','Mobile Number','Address','Areas They Can Work','Company Name', ...SERVICES].some(f => (p.data[f] || '').toLowerCase().includes(q))))
+      && (!filters.status || stateOf(p) === filters.status)
+      && matches(p, q))
       .sort(byName);
     out.replaceChildren(el('div', { class: 'sub' }, (filters.q || filters.cat || filters.status ? `${list.length} of ${db.people.length}` : `Total: ${db.people.length}`) + (db.people.length === 1 ? ' person' : ' people')), ...list.map(p => card(p, 'all')));
   };
-  const search = el('input', { class: 'i', type: 'search', 'aria-label': 'Search', placeholder: 'Search name, mobile, area, service', value: filters.q });
+  const search = el('input', { class: 'i', type: 'search', 'aria-label': 'Search', placeholder: 'Search anything: name, area, service', value: filters.q });
   search.oninput = () => { filters.q = search.value; show(); };
   const cat = el('select', { class: 'i', 'aria-label': 'Category' }, ...options(FORM[0][1][2].o, filters.cat, 'All categories'));
   cat.onchange = () => { filters.cat = cat.value; show(); };
-  const st = el('select', { class: 'i', 'aria-label': 'Status' }, ...options(['Active','Inactive'], filters.status, 'All status'));
+  const st = el('select', { class: 'i', 'aria-label': 'Status' }, ...options(['Active','Inactive','Tools not collected'], filters.status, 'All status'));
   st.onchange = () => { filters.status = st.value; show(); };
   show();
   return [search, el('div', { class: 'r' }, cat, st), out];
@@ -393,7 +425,8 @@ function remindersView() {
     if (time.incomplete()) return alert('For the time, pick both the hour and AM or PM.');
     const data = { 'Date (BS)': date.get(), Time: time.get(), Reminder: text.value.trim(), Done: editing ? editing.data.Done : '',
       'Set By': editing ? editing.data['Set By'] || '' : cfg.name };
-    if (editing) Object.assign(editing, { data, dirty: true, updated: new Date().toISOString() });
+    const live = editing && db.reminders.find(r => r.key === editing.key);
+    if (live) Object.assign(live, { data, dirty: true, updated: new Date().toISOString() });
     else db.reminders.push({ key: uid(), updated: new Date().toISOString(), dirty: true, data });
     saveDb(); render(); toast('Saved'); sync();
   } }, 'Add reminder');
@@ -418,8 +451,246 @@ function remindersView() {
   return [el('div', { class: 'card' }, el('label', { class: 'f' }, 'Your reminder', text), dateHolder, time.node, button), ...cards];
 }
 
+// ---------- Tools ----------
+const CATEGORIES = FORM[0][1][2].o;
+const num = v => Math.max(0, parseInt(v, 10) || 0);
+const stamp = () => new Date().toISOString();
+const newRecord = data => ({ key: uid(), updated: stamp(), dirty: true, data });
+function touch(record, values) {
+  Object.assign(record.data, values);
+  record.updated = stamp();
+  record.dirty = true;
+}
+const findTool = key => db.tools.find(t => t.key === key);
+const findPerson = key => db.people.find(p => p.key === key);
+// What a person still holds from one hand-over.
+const left = i => Math.max(0, num(i.data.Quantity) - num(i.data.Returned) - num(i.data.Lost) - num(i.data.Damaged));
+const heldBy = key => db.issues.filter(i => i.data['Person Key'] === key && left(i));
+const toolName = i => (findTool(i.data['Tool Key'])?.data['Tool Name']) || i.data['Tool Name'] || 'Tool';
+function stock(tool) {
+  const mine = db.issues.filter(i => i.data['Tool Key'] === tool.key);
+  const total = num(tool.data['Total Quantity']);
+  const out = mine.reduce((n, i) => n + left(i), 0);
+  const gone = mine.reduce((n, i) => n + num(i.data.Lost) + num(i.data.Damaged), 0);
+  return { total, out, gone, free: total - out - gone };
+}
+const owes = p => p.data.Status === 'Tools not collected' || (p.data.Status !== 'Active' && heldBy(p.key).length > 0);
+const stateOf = p => p.data.Status === 'Active' ? 'Active' : owes(p) ? 'Tools not collected' : 'Inactive';
+
+// A pop-up box over the page.
+function popup(title) {
+  closePopup();
+  const body = el('div', { class: 'body' });
+  const box = el('dialog', { 'aria-label': title },
+    el('div', { class: 'top' }, el('strong', {}, title),
+      el('button', { class: 'x', type: 'button', 'aria-label': 'Close', onclick: closePopup }, '✕')), body);
+  document.body.append(box);
+  box.addEventListener('close', () => box.remove());
+  box.showModal();
+  return body;
+}
+function closePopup() { document.querySelectorAll('dialog').forEach(d => d.remove()); }
+function finish(message) {
+  saveDb(); closePopup(); render(); toast(message); sync();
+}
+const button = (label, kind, onclick) => el('button', { class: 'btn big ' + kind, type: 'button', onclick }, label);
+
+// ---------- Making active ----------
+function activate(key) {
+  const person = findPerson(key);
+  if (!person) return;
+  const body = popup('Make ' + (person.data['Full Name'] || '') + ' active');
+  const date = datePicker('Active Date (BS)', today());
+  const dated = () => date.get() || (alert('Please pick the date.'), '');
+  const start = () => {
+    const p = findPerson(key);
+    if (p) touch(p, { Status: 'Active', 'Active Date (BS)': date.get(), 'End Date (BS)': '' });
+  };
+  const step = el('div', { class: 'stack' });
+  step.append(el('strong', {}, 'Using company tools?'),
+    el('div', { class: 'r' },
+      button('No', '', () => { if (!dated()) return; start(); finish('Active'); }),
+      button('Yes', 'solid', () => { if (dated()) chooseTools(); })));
+  body.append(date.node, step);
+
+  function chooseTools() {
+    const picked = new Map(); // tool key -> number
+    const list = el('div', { class: 'picklist' });
+    const search = el('input', { class: 'i', type: 'search', 'aria-label': 'Search tools', placeholder: 'Search tools' });
+    const chosen = el('div', { class: 'sub' });
+    const count = () => {
+      chosen.textContent = picked.size ? 'Selected: ' + [...picked].map(([k, n]) => `${findTool(k).data['Tool Name']} × ${n}`).join(', ') : 'Nothing selected';
+    };
+    const mine = t => t.data['Service Category'] === person.data['Service Category'] ? 0 : 1;
+    const show = () => {
+      const words = search.value.toLowerCase().split(/\s+/);
+      const found = db.tools.filter(t => {
+        const text = [t.data['Tool Name'], t.data['Service Category'], t.data.Details].join(' ').toLowerCase();
+        return words.every(w => text.includes(w));
+      }).sort((a, b) => mine(a) - mine(b) || byTool(a, b));
+      list.replaceChildren(...found.map(t => {
+        const free = Math.max(0, stock(t).free);
+        const tick = el('input', { type: 'checkbox', checked: picked.has(t.key), disabled: !free });
+        const howMany = el('select', { class: 'i qty', 'aria-label': 'Number of ' + t.data['Tool Name'], disabled: !free },
+          ...options(Array.from({ length: free }, (_, i) => String(i + 1)), String(picked.get(t.key) || 1)));
+        howMany.hidden = !picked.has(t.key);
+        tick.onchange = () => {
+          tick.checked ? picked.set(t.key, num(howMany.value)) : picked.delete(t.key);
+          howMany.hidden = !tick.checked; count();
+        };
+        howMany.onchange = () => { picked.set(t.key, num(howMany.value)); count(); };
+        return el('div', { class: free ? 'pick' : 'pick none' },
+          el('label', {}, tick, el('span', {}, `${t.data['Tool Name']} (${free})`,
+            el('span', { class: 'sub' }, ' ' + (t.data['Service Category'] || '')))), howMany);
+      }));
+      if (!found.length) list.append(el('div', { class: 'sub' }, db.tools.length ? 'No tool found.' : 'No tools yet. Add them on the Tools page.'));
+    };
+    search.oninput = show;
+    step.replaceChildren(el('strong', {}, 'Choose tools (number available)'), search, list, chosen,
+      button('Confirm and make active', 'solid', () => {
+        if (!picked.size) return alert('Please select a tool, or close this and answer No.');
+        if (!dated()) return;
+        for (const [k, n] of picked) if (n > stock(findTool(k)).free) return alert('Not enough of ' + findTool(k).data['Tool Name'] + ' now.');
+        const total = [...picked.values()].reduce((a, b) => a + b, 0);
+        if (!confirm(`Give ${total} tool(s) to ${person.data['Full Name']}?\n${chosen.textContent.replace('Selected: ', '')}`)) return;
+        for (const [k, n] of picked) db.issues.push(newRecord({ 'Date (BS)': date.get(), 'Person Name': person.data['Full Name'] || '',
+          'Mobile Number': person.data['Mobile Number'] || '', 'Tool Name': findTool(k).data['Tool Name'] || '', Quantity: String(n),
+          Returned: '', Lost: '', Damaged: '', 'Closed Date (BS)': '', 'Person Key': key, 'Tool Key': k, 'Entry By': cfg.name }));
+        start(); finish('Active');
+      }));
+    count(); show();
+  }
+}
+
+// ---------- Deactivating and collecting ----------
+function setEnded(key) {
+  const p = findPerson(key);
+  if (p) touch(p, { Status: heldBy(key).length ? 'Tools not collected' : 'Inactive', 'End Date (BS)': p.data['End Date (BS)'] && owes(p) ? p.data['End Date (BS)'] : today() });
+}
+function deactivate(key) {
+  const person = findPerson(key);
+  if (!person) return;
+  const held = heldBy(key);
+  if (!held.length) {
+    if (!confirm(`Deactivate ${person.data['Full Name']}?`)) return;
+    setEnded(key); return finish('Deactivated');
+  }
+  const body = popup('Tools from ' + (person.data['Full Name'] || ''));
+  const step = el('div', { class: 'stack' });
+  const close = (issue, returned, lost, damaged) => {
+    touch(issue, { Returned: String(num(issue.data.Returned) + returned), Lost: String(num(issue.data.Lost) + lost),
+      Damaged: String(num(issue.data.Damaged) + damaged) });
+    if (!left(issue)) issue.data['Closed Date (BS)'] = today();
+  };
+  step.append(el('strong', {}, 'Tools collected?'),
+    button('Yes, all returned', 'solid', () => {
+      heldBy(key).forEach(i => close(i, left(i), 0, 0));
+      setEnded(key); finish('Tools collected');
+    }),
+    button('Some returned, lost or damaged', '', partly),
+    button('No, not collected', 'danger', () => { setEnded(key); finish('Marked: tools not collected'); }));
+  body.append(el('div', { class: 'sub' }, held.map(i => `${toolName(i)} × ${left(i)}`).join('\n')), step);
+
+  function partly() {
+    const rows = heldBy(key).map(i => {
+      const pick = name => el('select', { class: 'i', 'aria-label': `${name} ${toolName(i)}` },
+        ...options(Array.from({ length: left(i) + 1 }, (_, n) => String(n)), '0'));
+      const inputs = ['Returned', 'Lost', 'Damaged'].map(pick);
+      return { i, inputs, node: el('div', { class: 'pick stack' }, el('strong', {}, `${toolName(i)} × ${left(i)}`),
+        el('div', { class: 'r' }, ...['Returned', 'Lost', 'Damaged'].map((n, x) => el('label', { class: 'f' }, n, inputs[x])))) };
+    });
+    step.replaceChildren(...rows.map(r => r.node), button('Save', 'solid', () => {
+      const values = rows.map(r => r.inputs.map(s => num(s.value)));
+      if (values.some((v, x) => v[0] + v[1] + v[2] > left(rows[x].i))) return alert('The numbers are more than the tools given.');
+      if (!values.some(v => v[0] + v[1] + v[2])) return alert('Enter at least one number, or close this box.');
+      rows.forEach((r, x) => { if (values[x][0] + values[x][1] + values[x][2]) close(r.i, ...values[x]); });
+      setEnded(key); finish(heldBy(key).length ? 'Saved. Some tools still not collected' : 'All tools settled');
+    }));
+  }
+}
+
+// ---------- Tools page ----------
+const byTool = (a, b) => (a.data['Tool Name'] || '').localeCompare(b.data['Tool Name'] || '');
+const toolFilters = { q: '', cat: '', show: '' };
+const openTools = new Set();
+function toolForm(key) {
+  const tool = key && findTool(key);
+  const body = popup(tool ? 'Edit tool' : 'New tool');
+  const d = tool ? tool.data : {};
+  const input = (label, name, mode) => {
+    const i = el('input', { class: 'i', inputmode: mode, value: d[name] });
+    return { name, i, node: el('label', { class: 'f' }, label, i) };
+  };
+  const name = input('Tool name', 'Tool Name');
+  const cat = el('select', { class: 'i' }, ...options(CATEGORIES, d['Service Category'] || '', 'Select'));
+  const total = input('Number we own (0 = to buy)', 'Total Quantity', 'numeric');
+  const fields = [name, input('Details / type', 'Details'), total, input('Price of one (NPR, optional)', 'Price (NPR)', 'decimal'),
+    input('Suggested by (optional)', 'Suggested By')];
+  body.append(name.node, el('label', { class: 'f' }, 'Service category', cat), ...fields.slice(1).map(f => f.node),
+    button(tool ? 'Save changes' : 'Save tool', 'solid', () => {
+      const data = { 'Service Category': cat.value };
+      fields.forEach(f => { data[f.name] = f.i.value.trim(); });
+      if (!data['Tool Name']) return alert('Please enter the tool name.');
+      if (data['Total Quantity'] && !/^\d+$/.test(data['Total Quantity'])) return alert('Number we own must be a whole number.');
+      data['Total Quantity'] = String(num(data['Total Quantity']));
+      const same = db.tools.find(t => t.key !== key && (t.data['Tool Name'] || '').toLowerCase() === data['Tool Name'].toLowerCase());
+      if (same && !confirm(`${same.data['Tool Name']} is already in the list. Save another?`)) return;
+      const live = key && findTool(key);
+      if (live) touch(live, data);
+      else db.tools.push(newRecord({ ...data, 'Entry By': cfg.name, 'Date (BS)': today() }));
+      finish('Saved');
+    }));
+}
+function toolCard(t) {
+  const d = t.data, s = stock(t);
+  const badge = s.free < 0 ? 'Check number' : !s.total ? 'To buy' : !s.free ? 'None free' : '';
+  const holders = db.issues.filter(i => i.data['Tool Key'] === t.key && left(i));
+  const head = el('div', { class: 'head', role: 'button', tabindex: '0', 'aria-expanded': String(openTools.has(t.key)) },
+    el('div', { class: 'top' }, el('strong', {}, `${d['Tool Name'] || 'Tool'} (${s.free})`), badge && el('span', { class: 'badge warn' }, badge)),
+    el('div', { class: 'sub' }, [d['Service Category'], `Owned ${s.total} · In use ${s.out}` + (s.gone ? ` · Lost/damaged ${s.gone}` : ''),
+      d['Price (NPR)'] ? 'Price: NPR ' + d['Price (NPR)'] : ''].filter(Boolean).join('\n')));
+  const more = openTools.has(t.key) && el('div', { class: 'stack' },
+    el('div', { class: 'sub' }, [d.Details, d['Suggested By'] ? 'Suggested by: ' + d['Suggested By'] : '',
+      d['Entry By'] ? 'Entry by: ' + d['Entry By'] : '',
+      holders.length ? 'With:\n' + holders.map(i => `${findPerson(i.data['Person Key'])?.data['Full Name'] || i.data['Person Name']} × ${left(i)}`).join('\n') : 'With: nobody'
+    ].filter(Boolean).join('\n')),
+    button('Edit tool', 'edit', () => toolForm(t.key)));
+  head.onclick = () => { openTools.has(t.key) ? openTools.delete(t.key) : openTools.add(t.key); render(); };
+  head.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); head.click(); } };
+  return el('div', { class: 'card' }, head, more);
+}
+function toolsView() {
+  const owing = db.people.filter(owes).sort(byName);
+  const out = el('div', { class: 'stack' });
+  const show = () => {
+    const words = toolFilters.q.toLowerCase().split(/\s+/);
+    const list = db.tools.filter(t => {
+      const s = stock(t), d = t.data;
+      const text = [d['Tool Name'], d['Service Category'], d.Details, d['Suggested By']].join(' ').toLowerCase();
+      return words.every(w => text.includes(w)) && (!toolFilters.cat || d['Service Category'] === toolFilters.cat)
+        && ({ '': true, 'Available': s.free > 0, 'In use': s.out > 0, 'To buy': !s.total, 'Lost or damaged': s.gone > 0 })[toolFilters.show];
+    }).sort(byTool);
+    const filtered = toolFilters.q || toolFilters.cat || toolFilters.show;
+    out.replaceChildren(el('div', { class: 'sub' }, (filtered ? `${list.length} of ${db.tools.length}` : `Total: ${db.tools.length}`) + (db.tools.length === 1 ? ' tool' : ' tools') + ' · (number) = available'), ...list.map(toolCard));
+  };
+  const search = el('input', { class: 'i', type: 'search', 'aria-label': 'Search tools', placeholder: 'Search tools', value: toolFilters.q });
+  search.oninput = () => { toolFilters.q = search.value; show(); };
+  const cat = el('select', { class: 'i', 'aria-label': 'Category' }, ...options(CATEGORIES, toolFilters.cat, 'All categories'));
+  cat.onchange = () => { toolFilters.cat = cat.value; show(); };
+  const which = el('select', { class: 'i', 'aria-label': 'Show' }, ...options(['Available', 'In use', 'To buy', 'Lost or damaged'], toolFilters.show, 'All tools'));
+  which.onchange = () => { toolFilters.show = which.value; show(); };
+  show();
+  return [button('+ New tool', 'solid', () => toolForm()),
+    owing.length ? el('div', { class: 'card owed' }, el('strong', {}, 'Tools not collected'),
+      ...owing.map(p => el('div', { class: 'stack' },
+        el('div', { class: 'sub' }, [p.data['Full Name'] + ' · ' + (p.data['Mobile Number'] || ''), ...heldBy(p.key).map(i => `${toolName(i)} × ${left(i)}`)].join('\n')),
+        button('Collect tools', 'danger', () => deactivate(p.key))))) : null,
+    search, el('div', { class: 'r' }, cat, which), out].filter(Boolean);
+}
+
 // ---------- Settings ----------
-const waiting = () => db.people.filter(x => x.dirty).length + db.reminders.filter(x => x.dirty).length;
+const LISTS = ['people', 'reminders', 'tools', 'issues'];
+const waiting = () => LISTS.reduce((n, k) => n + db[k].filter(x => x.dirty).length, 0);
 let lastError = '';
 function settingsView() {
   const input = (label, key, type) => {
@@ -463,22 +734,22 @@ async function sync(manual) {
   if (!cfg.url || !cfg.pin || !navigator.onLine) { status(); if (manual) toast(!navigator.onLine ? 'You are offline' : 'Enter the address and PIN first'); return; }
   if (syncing) { again = true; return; }
   syncing = true; status();
-  const people = db.people.filter(x => x.dirty), reminders = db.reminders.filter(x => x.dirty);
-  const sent = new Map([...people, ...reminders].map(x => [x.key, x.updated]));
+  const changes = Object.fromEntries(LISTS.map(k => [k, db[k].filter(x => x.dirty)]));
+  const sent = new Map(LISTS.flatMap(k => changes[k]).map(x => [x.key, x.updated]));
   const before = JSON.stringify(db);
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 90000);
   try {
     const res = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ pin: cfg.pin, people, reminders }), signal: stop.signal });
+      body: JSON.stringify({ pin: cfg.pin, ...changes }), signal: stop.signal });
     const reply = await res.json();
     if (reply.error) throw new Error(reply.error);
     if (!Array.isArray(reply.people) || !Array.isArray(reply.reminders)) throw new Error('Unexpected reply');
-    db.people = merge(db.people, reply.people, sent);
-    db.reminders = merge(db.reminders, reply.reminders, sent);
-    saveDb(); toNative(true); lastError = '';
+    for (const k of LISTS) if (Array.isArray(reply[k])) db[k] = merge(db[k], reply[k], sent);
+    saveDb(); toNative(true);
+    lastError = Array.isArray(reply.tools) ? '' : 'Update the Apps Script so tools can sync.';
     store('last', today() + ' ' + new Date().toTimeString().slice(0, 5));
     // Redraw lists only when something changed; never while a form is being typed in.
-    if (before !== JSON.stringify(db) && ['active', 'all'].includes(page())) render();
+    if (before !== JSON.stringify(db) && ['active', 'all', 'tools'].includes(page())) render();
     else if (before !== JSON.stringify(db) && page() === 'reminders' && ![...document.querySelectorAll('#view input[class=i], #view select[aria-label=Hour]')].some(x => x.value)) render();
     if (manual) toast('Synced');
   } catch (e) {
@@ -502,15 +773,15 @@ async function reload() {
     const res = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ pin: cfg.pin }) });
     const reply = await res.json();
-    if (reply.error || !Array.isArray(reply.people) || !Array.isArray(reply.reminders)) throw new Error();
+    if (reply.error || !LISTS.every(k => Array.isArray(reply[k]))) throw new Error();
     if (waiting()) return toast('Sync first, then reload');
-    db = { people: reply.people, reminders: reply.reminders };
+    db = Object.fromEntries(LISTS.map(k => [k, reply[k]]));
     saveDb(); toNative(true); render(); toast('Reloaded');
   } catch (e) { toast('Could not reload. Nothing was changed.'); }
 }
 
 // ---------- Pages ----------
-const PAGES = { new: ['New Entry', formView], active: ['Active', activeView], reminders: ['Reminders', remindersView], all: ['All Manpower', allView], settings: ['Settings', settingsView] };
+const PAGES = { new: ['New Entry', formView], active: ['Active', activeView], reminders: ['Reminders', remindersView], all: ['All Manpower', allView], tools: ['Tools', toolsView], settings: ['Settings', settingsView] };
 const page = () => PAGES[location.hash.slice(1)] ? location.hash.slice(1) : 'new';
 function render() {
   const [title, view] = PAGES[page()];
@@ -519,12 +790,12 @@ function render() {
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.hash === '#' + page()));
   status();
 }
-window.onhashchange = () => { if (page() !== 'new') editKey = null; render(); window.scrollTo(0, 0); };
+window.onhashchange = () => { closePopup(); if (page() !== 'new') editKey = null; openCards.clear(); openTools.clear(); openDetails.clear(); render(); window.scrollTo(0, 0); };
 document.querySelector('nav a').onclick = () => { if (editKey) { editKey = null; if (page() === 'new') render(); } };
 document.getElementById('state').onclick = () => sync(true);
 window.addEventListener('online', () => sync());
 window.addEventListener('offline', status);
-window.addEventListener('storage', () => { db = load('data', db); status(); });
+window.addEventListener('storage', () => { db = withTools(load('data', db)); status(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
 setInterval(() => { if (!document.hidden && waiting()) sync(); }, 60000);
 render();

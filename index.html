@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f766e">
-<title>Manpower &amp; Tools</title>
+<title>Dynamic Services</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <style>
@@ -319,6 +319,9 @@ function card(p, listName) {
     const rows = ['Date (BS)', ...FORM.flatMap(section => section[1].map(f => f.n))]
       .filter((n, i, all) => d[n] && all.indexOf(n) === i)
       .map(n => el('div', { class: 'line' }, el('span', { class: 'sub' }, n), el('span', {}, String(d[n]))));
+    for (const i of db.issues.filter(i => i.data['Person Key'] === p.key && toolHistory(i))) {
+      rows.push(el('div', { class: 'line' }, el('span', { class: 'sub' }, toolName(i)), el('span', {}, toolHistory(i))));
+    }
     details.replaceChildren(...rows, el('button', { class: 'btn big', type: 'button', onclick: () => toggle(false) }, 'Close'));
   };
   const toggle = open => {
@@ -468,12 +471,47 @@ const findPerson = key => db.people.find(p => p.key === key);
 const left = i => Math.max(0, num(i.data.Quantity) - num(i.data.Returned) - num(i.data.Lost) - num(i.data.Damaged));
 const heldBy = key => db.issues.filter(i => i.data['Person Key'] === key && left(i));
 const toolName = i => (findTool(i.data['Tool Key'])?.data['Tool Name']) || i.data['Tool Name'] || 'Tool';
+const lostNow = i => Math.max(0, num(i.data.Lost) - num(i.data.Found));
+const damagedNow = i => Math.max(0, num(i.data.Damaged) - num(i.data.Repaired));
+const holder = i => findPerson(i.data['Person Key'])?.data['Full Name'] || i.data['Person Name'] || 'Unknown';
+// What happened to a tool after it was given out, in words.
+function toolHistory(i) {
+  const line = (word, count, date) => num(i.data[count]) ? `${word} × ${num(i.data[count])}` + (i.data[date] ? ` on ${i.data[date]}` : '') : '';
+  return [line('Lost', 'Lost', 'Lost Date (BS)'), line('Found', 'Found', 'Found Date (BS)'),
+    line('Damaged', 'Damaged', 'Damaged Date (BS)'), line('Repaired', 'Repaired', 'Repaired Date (BS)')].filter(Boolean).join(', ');
+}
+// Lost tools that turn up again, and damaged tools that have been repaired.
+function recover(toolKey, title, outstanding, column, message) {
+  const rows = db.issues.filter(i => i.data['Tool Key'] === toolKey && outstanding(i));
+  if (!rows.length) return;
+  const body = popup(title);
+  const picks = rows.map(i => {
+    const label = `${holder(i)} × ${outstanding(i)}`;
+    const select = el('select', { class: 'i', 'aria-label': 'How many from ' + holder(i) },
+      ...options(Array.from({ length: outstanding(i) + 1 }, (_, n) => String(n)), rows.length === 1 ? String(outstanding(i)) : '0'));
+    return { key: i.key, select, node: el('label', { class: 'f' }, label, select) };
+  });
+  body.append(el('strong', {}, 'How many?'), ...picks.map(x => x.node), button('Save', 'solid', () => {
+    let saved = 0;
+    for (const x of picks) {
+      // Looked up again, in case a sync replaced the record while the box was open.
+      const issue = db.issues.find(i => i.key === x.key);
+      const n = issue ? Math.min(num(x.select.value), outstanding(issue)) : 0;
+      if (!n) continue;
+      touch(issue, { [column]: String(num(issue.data[column]) + n), [column + ' Date (BS)']: today() });
+      saved += n;
+    }
+    if (!saved) return alert('Choose at least one, or close this box.');
+    finish(message);
+  }));
+}
 function stock(tool) {
   const mine = db.issues.filter(i => i.data['Tool Key'] === tool.key);
   const total = num(tool.data['Total Quantity']);
   const out = mine.reduce((n, i) => n + left(i), 0);
-  const gone = mine.reduce((n, i) => n + num(i.data.Lost) + num(i.data.Damaged), 0);
-  return { total, out, gone, free: total - out - gone };
+  const lost = mine.reduce((n, i) => n + lostNow(i), 0);
+  const damaged = mine.reduce((n, i) => n + damagedNow(i), 0);
+  return { total, out, lost, damaged, free: total - out - lost - damaged };
 }
 const owes = p => p.data.Status === 'Tools not collected' || (p.data.Status !== 'Active' && heldBy(p.key).length > 0);
 const stateOf = p => p.data.Status === 'Active' ? 'Active' : owes(p) ? 'Tools not collected' : 'Inactive';
@@ -579,7 +617,8 @@ function deactivate(key) {
   const step = el('div', { class: 'stack' });
   const close = (issue, returned, lost, damaged) => {
     touch(issue, { Returned: String(num(issue.data.Returned) + returned), Lost: String(num(issue.data.Lost) + lost),
-      Damaged: String(num(issue.data.Damaged) + damaged) });
+      Damaged: String(num(issue.data.Damaged) + damaged),
+      ...(lost ? { 'Lost Date (BS)': today() } : {}), ...(damaged ? { 'Damaged Date (BS)': today() } : {}) });
     if (!left(issue)) issue.data['Closed Date (BS)'] = today();
   };
   step.append(el('strong', {}, 'Tools collected?'),
@@ -647,14 +686,18 @@ function toolCard(t) {
   const holders = db.issues.filter(i => i.data['Tool Key'] === t.key && left(i));
   const head = el('div', { class: 'head', role: 'button', tabindex: '0', 'aria-expanded': String(openTools.has(t.key)) },
     el('div', { class: 'top' }, el('strong', {}, `${d['Tool Name'] || 'Tool'} (${s.free})`), badge && el('span', { class: 'badge warn' }, badge)),
-    el('div', { class: 'sub' }, [d['Service Category'], `Total: ${s.total} · Available: ${s.free}`, s.gone ? 'Lost/damaged: ' + s.gone : '',
+    el('div', { class: 'sub' }, [d['Service Category'], `Total: ${s.total} · Available: ${s.free}`, s.lost ? 'Lost: ' + s.lost : '', s.damaged ? 'Damaged: ' + s.damaged : '',
       d.Condition ? 'Condition: ' + d.Condition : '',
       d['Price (NPR)'] ? 'Price: NPR ' + d['Price (NPR)'] : ''].filter(Boolean).join('\n')));
   const more = openTools.has(t.key) && el('div', { class: 'stack' },
     el('div', { class: 'sub' }, [d.Details,
       d['Entry By'] ? 'Entry by: ' + d['Entry By'] : '',
+      db.issues.some(i => i.data['Tool Key'] === t.key && toolHistory(i))
+        ? 'History:\n' + db.issues.filter(i => i.data['Tool Key'] === t.key && toolHistory(i)).map(i => `${holder(i)}: ${toolHistory(i)}`).join('\n') : '',
       holders.length ? 'With:\n' + holders.map(i => `${findPerson(i.data['Person Key'])?.data['Full Name'] || i.data['Person Name']} × ${left(i)}`).join('\n') : 'With: nobody'
     ].filter(Boolean).join('\n')),
+    s.lost ? button(`Mark lost as found (${s.lost})`, 'solid', () => recover(t.key, 'Found: ' + d['Tool Name'], lostNow, 'Found', 'Marked as found')) : '',
+    s.damaged ? button(`Mark damaged as repaired (${s.damaged})`, 'solid', () => recover(t.key, 'Repaired: ' + d['Tool Name'], damagedNow, 'Repaired', 'Marked as repaired')) : '',
     button('Edit tool', 'edit', () => toolForm(t.key)));
   head.onclick = () => { openTools.has(t.key) ? openTools.delete(t.key) : openTools.add(t.key); render(); };
   head.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); head.click(); } };
@@ -669,17 +712,18 @@ function toolsView() {
       const s = stock(t), d = t.data;
       const text = [d['Tool Name'], d['Service Category'], d.Details, d.Condition].join(' ').toLowerCase();
       return words.every(w => text.includes(w)) && (!toolFilters.cat || [toolFilters.cat, 'All'].includes(d['Service Category']))
-        && ({ '': true, 'Available': s.free > 0, 'In use': s.out > 0, 'Lost or damaged': s.gone > 0 })[toolFilters.show];
+        && ({ '': true, 'Available': s.free > 0, 'In use': s.out > 0, 'Lost': s.lost > 0, 'Damaged': s.damaged > 0 })[toolFilters.show];
     }).sort(byTool);
     // Counts the tools themselves, for whatever is being shown.
     const sum = key => list.reduce((n, t) => n + Math.max(0, stock(t)[key]), 0);
-    out.replaceChildren(el('div', { class: 'card' }, el('strong', {}, `Total tools: ${sum('total')} · Available: ${sum('free')}`)), ...list.map(toolCard));
+    out.replaceChildren(el('div', { class: 'card' }, el('strong', {}, [`Total tools: ${sum('total')}`, `Available: ${sum('free')}`,
+      sum('lost') ? `Lost: ${sum('lost')}` : '', sum('damaged') ? `Damaged: ${sum('damaged')}` : ''].filter(Boolean).join(' · '))), ...list.map(toolCard));
   };
   const search = el('input', { class: 'i', type: 'search', 'aria-label': 'Search tools', placeholder: 'Search tools', value: toolFilters.q });
   search.oninput = () => { toolFilters.q = search.value; show(); };
   const cat = el('select', { class: 'i', 'aria-label': 'Category' }, ...options(CATEGORIES, toolFilters.cat, 'All categories'));
   cat.onchange = () => { toolFilters.cat = cat.value; show(); };
-  const which = el('select', { class: 'i', 'aria-label': 'Show' }, ...options(['Available', 'In use', 'Lost or damaged'], toolFilters.show, 'All tools'));
+  const which = el('select', { class: 'i', 'aria-label': 'Show' }, ...options(['Available', 'In use', 'Lost', 'Damaged'], toolFilters.show, 'All tools'));
   which.onchange = () => { toolFilters.show = which.value; show(); };
   show();
   return [button('+ New tool', 'solid', () => toolForm()),

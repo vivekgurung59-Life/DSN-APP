@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0f766e">
-<title>Dynamic Services</title>
+<title>Manpower &amp; Tools</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <style>
@@ -452,7 +452,8 @@ function remindersView() {
 }
 
 // ---------- Tools ----------
-const CATEGORIES = FORM[0][1][2].o;
+const CATEGORIES = ['All', ...FORM[0][1][2].o];
+const CONDITIONS = ['New', 'Good', 'Needs repair'];
 const num = v => Math.max(0, parseInt(v, 10) || 0);
 const stamp = () => new Date().toISOString();
 const newRecord = data => ({ key: uid(), updated: stamp(), dirty: true, data });
@@ -508,9 +509,8 @@ function activate(key) {
   };
   const step = el('div', { class: 'stack' });
   step.append(el('strong', {}, 'Using company tools?'),
-    el('div', { class: 'r' },
-      button('No', '', () => { if (!dated()) return; start(); finish('Active'); }),
-      button('Yes', 'solid', () => { if (dated()) chooseTools(); })));
+    button('No', '', () => { if (!dated()) return; start(); finish('Active'); }),
+    button('Yes', 'solid', () => { if (dated()) chooseTools(); }));
   body.append(date.node, step);
 
   function chooseTools() {
@@ -521,7 +521,7 @@ function activate(key) {
     const count = () => {
       chosen.textContent = picked.size ? 'Selected: ' + [...picked].map(([k, n]) => `${findTool(k).data['Tool Name']} × ${n}`).join(', ') : 'Nothing selected';
     };
-    const mine = t => t.data['Service Category'] === person.data['Service Category'] ? 0 : 1;
+    const mine = t => [person.data['Service Category'], 'All'].includes(t.data['Service Category']) ? 0 : 1;
     const show = () => {
       const words = search.value.toLowerCase().split(/\s+/);
       const found = db.tools.filter(t => {
@@ -623,15 +623,15 @@ function toolForm(key) {
   };
   const name = input('Tool name', 'Tool Name');
   const cat = el('select', { class: 'i' }, ...options(CATEGORIES, d['Service Category'] || '', 'Select'));
-  const total = input('Number we own (0 = to buy)', 'Total Quantity', 'numeric');
-  const fields = [name, input('Details / type', 'Details'), total, input('Price of one (NPR, optional)', 'Price (NPR)', 'decimal'),
-    input('Suggested by (optional)', 'Suggested By')];
-  body.append(name.node, el('label', { class: 'f' }, 'Service category', cat), ...fields.slice(1).map(f => f.node),
+  const total = input('Total number', 'Total Quantity', 'numeric');
+  const condition = el('select', { class: 'i' }, ...options(CONDITIONS, d.Condition || '', 'Select'));
+  const fields = [name, input('Details', 'Details'), total, input('Price of one (NPR, optional)', 'Price (NPR)', 'decimal')];
+  body.append(name.node, el('label', { class: 'f' }, 'Service category', cat), ...fields.slice(1).map(f => f.node), el('label', { class: 'f' }, 'Condition', condition),
     button(tool ? 'Save changes' : 'Save tool', 'solid', () => {
-      const data = { 'Service Category': cat.value };
+      const data = { 'Service Category': cat.value, Condition: condition.value };
       fields.forEach(f => { data[f.name] = f.i.value.trim(); });
       if (!data['Tool Name']) return alert('Please enter the tool name.');
-      if (data['Total Quantity'] && !/^\d+$/.test(data['Total Quantity'])) return alert('Number we own must be a whole number.');
+      if (data['Total Quantity'] && !/^\d+$/.test(data['Total Quantity'])) return alert('Total number must be a whole number.');
       data['Total Quantity'] = String(num(data['Total Quantity']));
       const same = db.tools.find(t => t.key !== key && (t.data['Tool Name'] || '').toLowerCase() === data['Tool Name'].toLowerCase());
       if (same && !confirm(`${same.data['Tool Name']} is already in the list. Save another?`)) return;
@@ -643,14 +643,15 @@ function toolForm(key) {
 }
 function toolCard(t) {
   const d = t.data, s = stock(t);
-  const badge = s.free < 0 ? 'Check number' : !s.total ? 'To buy' : !s.free ? 'None free' : '';
+  const badge = s.free < 0 ? 'Check number' : s.total && !s.free ? 'None free' : d.Condition === 'Needs repair' ? 'Needs repair' : '';
   const holders = db.issues.filter(i => i.data['Tool Key'] === t.key && left(i));
   const head = el('div', { class: 'head', role: 'button', tabindex: '0', 'aria-expanded': String(openTools.has(t.key)) },
     el('div', { class: 'top' }, el('strong', {}, `${d['Tool Name'] || 'Tool'} (${s.free})`), badge && el('span', { class: 'badge warn' }, badge)),
-    el('div', { class: 'sub' }, [d['Service Category'], `Owned ${s.total} · In use ${s.out}` + (s.gone ? ` · Lost/damaged ${s.gone}` : ''),
+    el('div', { class: 'sub' }, [d['Service Category'], `Total: ${s.total} · Available: ${s.free}`, s.gone ? 'Lost/damaged: ' + s.gone : '',
+      d.Condition ? 'Condition: ' + d.Condition : '',
       d['Price (NPR)'] ? 'Price: NPR ' + d['Price (NPR)'] : ''].filter(Boolean).join('\n')));
   const more = openTools.has(t.key) && el('div', { class: 'stack' },
-    el('div', { class: 'sub' }, [d.Details, d['Suggested By'] ? 'Suggested by: ' + d['Suggested By'] : '',
+    el('div', { class: 'sub' }, [d.Details,
       d['Entry By'] ? 'Entry by: ' + d['Entry By'] : '',
       holders.length ? 'With:\n' + holders.map(i => `${findPerson(i.data['Person Key'])?.data['Full Name'] || i.data['Person Name']} × ${left(i)}`).join('\n') : 'With: nobody'
     ].filter(Boolean).join('\n')),
@@ -666,18 +667,19 @@ function toolsView() {
     const words = toolFilters.q.toLowerCase().split(/\s+/);
     const list = db.tools.filter(t => {
       const s = stock(t), d = t.data;
-      const text = [d['Tool Name'], d['Service Category'], d.Details, d['Suggested By']].join(' ').toLowerCase();
-      return words.every(w => text.includes(w)) && (!toolFilters.cat || d['Service Category'] === toolFilters.cat)
-        && ({ '': true, 'Available': s.free > 0, 'In use': s.out > 0, 'To buy': !s.total, 'Lost or damaged': s.gone > 0 })[toolFilters.show];
+      const text = [d['Tool Name'], d['Service Category'], d.Details, d.Condition].join(' ').toLowerCase();
+      return words.every(w => text.includes(w)) && (!toolFilters.cat || [toolFilters.cat, 'All'].includes(d['Service Category']))
+        && ({ '': true, 'Available': s.free > 0, 'In use': s.out > 0, 'Lost or damaged': s.gone > 0 })[toolFilters.show];
     }).sort(byTool);
-    const filtered = toolFilters.q || toolFilters.cat || toolFilters.show;
-    out.replaceChildren(el('div', { class: 'sub' }, (filtered ? `${list.length} of ${db.tools.length}` : `Total: ${db.tools.length}`) + (db.tools.length === 1 ? ' tool' : ' tools') + ' · (number) = available'), ...list.map(toolCard));
+    // Counts the tools themselves, for whatever is being shown.
+    const sum = key => list.reduce((n, t) => n + Math.max(0, stock(t)[key]), 0);
+    out.replaceChildren(el('div', { class: 'card' }, el('strong', {}, `Total tools: ${sum('total')} · Available: ${sum('free')}`)), ...list.map(toolCard));
   };
   const search = el('input', { class: 'i', type: 'search', 'aria-label': 'Search tools', placeholder: 'Search tools', value: toolFilters.q });
   search.oninput = () => { toolFilters.q = search.value; show(); };
   const cat = el('select', { class: 'i', 'aria-label': 'Category' }, ...options(CATEGORIES, toolFilters.cat, 'All categories'));
   cat.onchange = () => { toolFilters.cat = cat.value; show(); };
-  const which = el('select', { class: 'i', 'aria-label': 'Show' }, ...options(['Available', 'In use', 'To buy', 'Lost or damaged'], toolFilters.show, 'All tools'));
+  const which = el('select', { class: 'i', 'aria-label': 'Show' }, ...options(['Available', 'In use', 'Lost or damaged'], toolFilters.show, 'All tools'));
   which.onchange = () => { toolFilters.show = which.value; show(); };
   show();
   return [button('+ New tool', 'solid', () => toolForm()),
